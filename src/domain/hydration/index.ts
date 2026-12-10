@@ -1,4 +1,5 @@
 import type { Sex, WaterEntry } from '../model';
+import { toMinutesSinceMidnight } from '../schedule';
 
 export interface HydrationGoalEstimate {
   estimatedMl: number;
@@ -55,6 +56,91 @@ export function estimateDailyGoalMl(
     isEstimate: true,
     disclaimer: 'Estimate only; adjust to your needs or medical guidance.',
     perHourSafeCapMl: SAFE_PER_HOUR_CAP_ML,
+  };
+}
+
+export interface HydrationTargetInput {
+  weightKg: number | null;
+  age: number | null;
+  sex: Sex | null;
+  wakeTime: string;
+  bedTime: string;
+}
+
+export interface HydrationTargetResult extends HydrationGoalEstimate {
+  awakeHours: number;
+}
+
+/**
+ * Calculates and assigns a daily hydration target using weight, age, sex,
+ * and awake duration (wakeTime to bedTime).
+ */
+export function calculateHydrationTarget(
+  input: HydrationTargetInput,
+  glassSizeMl: number = DEFAULT_GLASS_SIZE_ML,
+): HydrationTargetResult {
+  const safeGlassSize =
+    Number.isFinite(glassSizeMl) && glassSizeMl >= 50 && glassSizeMl <= 1000
+      ? Math.round(glassSizeMl)
+      : DEFAULT_GLASS_SIZE_ML;
+
+  let rawMl = DEFAULT_GOAL_ML;
+  if (
+    input.weightKg !== null &&
+    Number.isFinite(input.weightKg) &&
+    input.weightKg > 0
+  ) {
+    rawMl = input.weightKg * ML_PER_KG_BASELINE;
+  }
+
+  // Age adjustment
+  if (input.age !== null && Number.isFinite(input.age)) {
+    if (input.age < 18) {
+      rawMl *= 0.9;
+    } else if (input.age >= 65) {
+      rawMl *= 0.95;
+    } else if (input.age >= 55) {
+      rawMl *= 0.97;
+    }
+  }
+
+  // Sex baseline adjustment
+  if (input.sex === 'male') {
+    rawMl += 150;
+  } else if (input.sex === 'female') {
+    rawMl -= 100;
+  }
+
+  // Awake duration adjustment (wakeTime -> bedTime, handles crossing midnight)
+  let awakeMinutes = 13 * 60;
+  try {
+    const wakeMin = toMinutesSinceMidnight(input.wakeTime);
+    const bedMin = toMinutesSinceMidnight(input.bedTime);
+    awakeMinutes =
+      bedMin > wakeMin ? bedMin - wakeMin : 24 * 60 - wakeMin + bedMin;
+  } catch {
+    awakeMinutes = 13 * 60;
+  }
+
+  const awakeHours = Math.round((awakeMinutes / 60) * 10) / 10;
+  if (awakeHours > 14) {
+    rawMl += (awakeHours - 14) * 50;
+  } else if (awakeHours < 12) {
+    rawMl -= (12 - awakeHours) * 50;
+  }
+
+  const clampedMl = Math.min(MAX_GOAL_ML, Math.max(MIN_GOAL_ML, rawMl));
+  const estimatedMl = Math.round(clampedMl / 50) * 50;
+  const glassesCount = computeGoalGlasses(estimatedMl, safeGlassSize);
+
+  return {
+    estimatedMl,
+    glassesCount,
+    glassSizeMl: safeGlassSize,
+    isEstimate: true,
+    disclaimer: 'Estimate only; adjust to your needs or medical guidance.',
+    perHourSafeCapMl: SAFE_PER_HOUR_CAP_ML,
+    awakeHours,
   };
 }
 

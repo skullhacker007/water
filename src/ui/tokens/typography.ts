@@ -1,4 +1,28 @@
+import { Platform } from 'react-native';
+
 export const typography = {
+  fontFamily: {
+    regular: Platform.select({
+      web: 'Plus Jakarta Sans',
+      default: 'PlusJakartaSans-Regular',
+    }),
+    medium: Platform.select({
+      web: 'Plus Jakarta Sans',
+      default: 'PlusJakartaSans-Medium',
+    }),
+    semibold: Platform.select({
+      web: 'Plus Jakarta Sans',
+      default: 'PlusJakartaSans-SemiBold',
+    }),
+    bold: Platform.select({
+      web: 'Plus Jakarta Sans',
+      default: 'PlusJakartaSans-Bold',
+    }),
+    extrabold: Platform.select({
+      web: 'Plus Jakarta Sans',
+      default: 'PlusJakartaSans-ExtraBold',
+    }),
+  },
   size: {
     xs: 12,
     sm: 14,

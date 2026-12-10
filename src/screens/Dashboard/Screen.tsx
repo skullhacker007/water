@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Badge,
   Button,
@@ -7,7 +7,6 @@ import {
   EmptyState,
   FadeInView,
   GlassCounter,
-  Header,
   Icon,
   IntervalAlarmCard,
   ProgressRing,
@@ -18,14 +17,22 @@ import {
   computeGoalGlasses,
   computeProgress,
 } from '@domain/hydration';
-import { useCurrentTime, useDailyTotal } from '@hooks';
+import { rebalanceHydrationSchedule } from '@domain/schedule';
+import { useCurrentTime, useDailyTotal, useProfile } from '@hooks';
+import { useAppStore } from '@store';
 import { useResponsive } from '@ui/responsive';
 import { useTheme } from '@ui/theme';
+import { formatLiters, formatTime12h } from '@utils';
 
 export const DashboardScreen: React.FC = () => {
   const theme = useTheme();
   const { ringSize, isCompact } = useResponsive();
   const { timeLabel, dateLabel } = useCurrentTime();
+  const { profile } = useProfile();
+  const preBedtimeGlassEnabled = useAppStore(s => s.preBedtimeGlassEnabled);
+  const syncHydrationSchedule = useAppStore(s => s.syncHydrationSchedule);
+  const openCelebration = useAppStore(s => s.openCelebration);
+  const showToast = useAppStore(s => s.showToast);
   const {
     todayTotalMl,
     todayEntries,
@@ -46,21 +53,58 @@ export const DashboardScreen: React.FC = () => {
   const isGoalReached = todayTotalMl >= dailyGoalMl;
   const remainingMl = Math.max(0, dailyGoalMl - todayTotalMl);
 
+  const pacing = useMemo(() => {
+    const now = new Date();
+    const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes(),
+    ).padStart(2, '0')}`;
+    try {
+      return rebalanceHydrationSchedule({
+        wakeTime: profile?.wakeTime ?? '09:00',
+        bedTime: profile?.bedTime ?? '22:00',
+        dailyGoalMl,
+        glassSizeMl,
+        consumedMl: todayTotalMl,
+        nowHHMM,
+        preBedtimeGlassEnabled,
+      });
+    } catch {
+      return null;
+    }
+  }, [
+    dailyGoalMl,
+    glassSizeMl,
+    preBedtimeGlassEnabled,
+    profile?.bedTime,
+    profile?.wakeTime,
+    todayTotalMl,
+  ]);
+
   return (
     <ScreenContainer>
-      <FadeInView delay={20}>
-        <Header
-          title="Today"
-          subtitle="Hydration & Routine"
-          rightSlot={
-            isGoalReached ? (
-              <Badge label="Goal Reached" tone="success" />
-            ) : undefined
-          }
-        />
-      </FadeInView>
+      {isGoalReached ? (
+        <FadeInView delay={20}>
+          <View style={styles.goalRow}>
+            <Badge label="Goal Reached" tone="success" />
+            <Pressable
+              onPress={openCelebration}
+              style={[
+                styles.celebratePill,
+                { backgroundColor: theme.colors.successSoft },
+              ]}>
+              <Text
+                style={[
+                  styles.celebrateText,
+                  { color: theme.colors.success },
+                ]}>
+                View Celebration
+              </Text>
+            </Pressable>
+          </View>
+        </FadeInView>
+      ) : null}
 
-      <FadeInView delay={55}>
+      <FadeInView delay={40}>
         <View
           style={[
             styles.clockBanner,
@@ -77,7 +121,7 @@ export const DashboardScreen: React.FC = () => {
                 { backgroundColor: theme.colors.surface },
               ]}>
               <Icon
-                name="routine"
+                name="calendar"
                 size={18}
                 color={theme.colors.primary}
                 focused
@@ -201,7 +245,7 @@ export const DashboardScreen: React.FC = () => {
               REMAINING
             </Text>
             <Text style={[styles.statValue, { color: theme.colors.primary }]}>
-              {remainingMl} ml
+              {formatLiters(remainingMl)}
             </Text>
           </View>
           <View
@@ -227,6 +271,68 @@ export const DashboardScreen: React.FC = () => {
       <FadeInView delay={190}>
         <IntervalAlarmCard />
       </FadeInView>
+
+      {pacing?.status === 'behind' ? (
+        <FadeInView delay={205}>
+          <Card style={{ marginBottom: theme.spacing.lg }}>
+            <View style={styles.syncCardRow}>
+              <View
+                style={[
+                  styles.syncIconBox,
+                  { backgroundColor: theme.colors.primarySoft },
+                ]}>
+                <Icon
+                  name="routine"
+                  size={18}
+                  color={theme.colors.primary}
+                  focused
+                />
+              </View>
+              <View style={styles.syncTextWrap}>
+                <Text
+                  style={[
+                    styles.syncTitle,
+                    { color: theme.colors.textPrimary },
+                  ]}>
+                  {`Missed ${pacing.missedCount} scheduled ${
+                    pacing.missedCount === 1 ? 'glass' : 'glasses'
+                  }`}
+                </Text>
+                <Text
+                  style={[
+                    styles.syncSub,
+                    { color: theme.colors.textSecondary },
+                  ]}>
+                  {pacing.nextRecommendedTime
+                    ? `Next synced glass at ${formatTime12h(
+                        pacing.nextRecommendedTime,
+                      )} • every ${Math.round(
+                        pacing.recommendedIntervalSeconds / 60,
+                      )} min`
+                    : 'Rebalance remaining glasses for today'}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => {
+                  syncHydrationSchedule();
+                  showToast('Remaining hydration schedule synced', 'success');
+                }}
+                style={[
+                  styles.syncBtn,
+                  { backgroundColor: theme.colors.primary },
+                ]}>
+                <Text
+                  style={[
+                    styles.syncBtnText,
+                    { color: theme.colors.textInverse },
+                  ]}>
+                  Sync
+                </Text>
+              </Pressable>
+            </View>
+          </Card>
+        </FadeInView>
+      ) : null}
 
       {todayEntries.length === 0 ? (
         <FadeInView delay={220}>
@@ -276,6 +382,54 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     marginTop: 4,
+  },
+  goalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  celebratePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  celebrateText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  syncCardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  syncIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  syncTextWrap: {
+    flex: 1,
+  },
+  syncTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  syncSub: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  syncBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  syncBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   clockBanner: {
     flexDirection: 'row',

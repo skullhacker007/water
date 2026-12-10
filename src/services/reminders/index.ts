@@ -6,6 +6,7 @@ import type {
 import type { Reminder, ReminderEvent, ReminderType } from '@domain/model';
 import {
   expandRemindersForHorizon,
+  generateRoutineSchedule,
   isTimeInSleepWindow,
   parseLocalTime,
 } from '@domain/schedule';
@@ -188,4 +189,72 @@ export async function snoozeReminder(
   });
 
   return { event, snoozeUntilEpochMs };
+}
+
+/**
+ * Syncs auto-generated wake-to-bedtime water cycle reminders in SQLite
+ * with the current profile (wakeTime, bedTime) and settings (dailyGoalMl, glassSizeMl),
+ * while preserving user-created custom reminders.
+ */
+export async function syncAutoCycleReminders(deps: {
+  reminderRepo: ReminderRepository;
+  settingsRepo: SettingsRepository;
+  profileRepo: ProfileRepository;
+  alarmPort: AlarmPort;
+  nowMs?: number;
+}): Promise<Reminder[]> {
+  const nowMs = deps.nowMs ?? Date.now();
+  const [profile, settings, existing] = await Promise.all([
+    deps.profileRepo.get(),
+    deps.settingsRepo.get(),
+    deps.reminderRepo.listAll(),
+  ]);
+
+  const wakeTime = profile?.wakeTime ?? '09:00';
+  const bedTime = profile?.bedTime ?? '22:00';
+  const dailyGoalMl = settings.dailyWaterGoalMl ?? 2500;
+  const glassSizeMl = settings.glassSizeMl;
+
+  for (const rem of existing) {
+    if (rem.generatedFrom === 'auto') {
+      await deps.reminderRepo.remove(rem.id);
+    }
+  }
+
+  const specs = generateRoutineSchedule({
+    wakeTime,
+    bedTime,
+    dailyGoalMl,
+    glassSizeMl,
+  });
+
+  for (let i = 0; i < specs.length; i++) {
+    const spec = specs[i];
+    await deps.reminderRepo.upsert({
+      id: `auto_${spec.reminderType}_${spec.scheduledTime}_${i}`,
+      title: spec.title,
+      reminderType: spec.reminderType,
+      scheduledTime: spec.scheduledTime,
+      repeatRule: 'daily',
+      enabled: settings.remindersEnabled,
+      voiceEnabled: settings.voiceEnabled,
+      generatedFrom: 'auto',
+      createdAt: nowMs,
+      updatedAt: nowMs,
+    });
+  }
+
+  try {
+    await reconcileAlarms({
+      reminderRepo: deps.reminderRepo,
+      settingsRepo: deps.settingsRepo,
+      profileRepo: deps.profileRepo,
+      alarmPort: deps.alarmPort,
+      nowMs,
+    });
+  } catch {
+    // Native alarm bridge may be a stub in web/test environments
+  }
+
+  return deps.reminderRepo.listAll();
 }

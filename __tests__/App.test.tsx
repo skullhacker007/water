@@ -33,7 +33,7 @@ describe('AppRoot', () => {
       <AppRoot container={container} splashDurationMs={400} />,
     );
 
-    expect(getByText('Stay hydrated, every day')).toBeTruthy();
+    expect(getByText(/flowing with your day/)).toBeTruthy();
 
     await waitFor(() => {
       expect(getByText('DAILY HYDRATION SETUP')).toBeTruthy();

@@ -7,11 +7,14 @@ import { useTheme } from '@ui/theme';
 export interface ScreenContainerProps {
   children: React.ReactNode;
   scrollable?: boolean;
+  /** Optional full-width visual rendered in the bottom empty space. */
+  bottomVisual?: React.ReactNode;
 }
 
 export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   children,
   scrollable = true,
+  bottomVisual,
 }) => {
   const theme = useTheme();
   const { horizontalPadding, maxContentWidth } = useResponsive();
@@ -30,14 +33,22 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
           contentContainerStyle={[
             styles.scrollContent,
             {
-              paddingHorizontal: horizontalPadding,
               paddingTop: theme.spacing.md,
-              paddingBottom: theme.spacing.xxl,
+              paddingBottom: bottomVisual ? 0 : theme.spacing.xxl,
             },
           ]}>
-          <View style={[styles.inner, { maxWidth: maxContentWidth }]}>
-            {children}
+          <View
+            style={[
+              styles.contentSlot,
+              { paddingHorizontal: horizontalPadding },
+            ]}>
+            <View style={[styles.inner, { maxWidth: maxContentWidth }]}>
+              {children}
+            </View>
           </View>
+          {bottomVisual ? (
+            <View style={styles.bottomVisualSlot}>{bottomVisual}</View>
+          ) : null}
         </ScrollView>
       ) : (
         <View
@@ -68,8 +79,17 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
   },
+  contentSlot: {
+    width: '100%',
+    alignItems: 'center',
+  },
   inner: {
     width: '100%',
     alignSelf: 'center',
+  },
+  bottomVisualSlot: {
+    width: '100%',
+    flexGrow: 1,
+    justifyContent: 'flex-end',
   },
 });

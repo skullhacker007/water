@@ -9,6 +9,7 @@ export function useDailyTotal() {
   const todayEntries = useAppStore(s => s.todayEntries);
   const settings = useAppStore(s => s.settings);
   const setHydrationDay = useAppStore(s => s.setHydrationDay);
+  const syncHydrationSchedule = useAppStore(s => s.syncHydrationSchedule);
   const setError = useAppStore(s => s.setError);
   const showToast = useAppStore(s => s.showToast);
 
@@ -27,6 +28,7 @@ export function useDailyTotal() {
         const amount = amountMl ?? settings.glassSizeMl;
         const result = await logWater(waterRepo, { amountMl: amount });
         setHydrationDay(result.totalMl, result.entries);
+        syncHydrationSchedule();
         showToast(`Logged ${amount} ml`, 'success');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to log water.';
@@ -34,13 +36,21 @@ export function useDailyTotal() {
         showToast(msg, 'error');
       }
     },
-    [waterRepo, settings.glassSizeMl, setHydrationDay, setError, showToast],
+    [
+      waterRepo,
+      settings.glassSizeMl,
+      setHydrationDay,
+      syncHydrationSchedule,
+      setError,
+      showToast,
+    ],
   );
 
   const undo = useCallback(async () => {
     try {
       const result = await undoLast(waterRepo);
       setHydrationDay(result.totalMl, result.entries);
+      syncHydrationSchedule();
       if (result.undone) {
         showToast(`Undid ${result.undone.amountMl} ml`, 'info');
       }
@@ -49,7 +59,13 @@ export function useDailyTotal() {
       setError(msg);
       showToast(msg, 'error');
     }
-  }, [waterRepo, setHydrationDay, setError, showToast]);
+  }, [
+    waterRepo,
+    setHydrationDay,
+    syncHydrationSchedule,
+    setError,
+    showToast,
+  ]);
 
   return {
     todayTotalMl,

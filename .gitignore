@@ -34,6 +34,7 @@ local.properties
 *.keystore
 *.jks
 android/app/debug.keystore
+android/keystore.properties
 .env
 .env.*
 .kotlin/

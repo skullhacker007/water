@@ -27,6 +27,7 @@ export const AppRoot: React.FC<AppRootProps> = ({
   );
   const setProfile = useAppStore(s => s.setProfile);
   const setSettings = useAppStore(s => s.setSettings);
+  const startIntervalAlarm = useAppStore(s => s.startIntervalAlarm);
 
   useEffect(() => {
     if (splashDurationMs <= 0) {
@@ -51,6 +52,9 @@ export const AppRoot: React.FC<AppRootProps> = ({
           setProfile(profile);
           setHasCompletedOnboarding(profile !== null);
           setSettings(settings);
+          if (profile !== null) {
+            startIntervalAlarm(1800);
+          }
           setReady(true);
         }
       } catch (err) {
@@ -66,7 +70,7 @@ export const AppRoot: React.FC<AppRootProps> = ({
     return () => {
       mounted = false;
     };
-  }, [container, setHasCompletedOnboarding, setProfile, setSettings]);
+  }, [container, setHasCompletedOnboarding, setProfile, setSettings, startIntervalAlarm]);
 
   return (
     <SafeAreaProvider>

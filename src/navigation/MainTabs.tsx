@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@components/common';
@@ -17,7 +17,6 @@ const TabBarIcon: React.FC<{
   focused: boolean;
   color: string;
 }> = ({ name, focused, color }) => {
-  const theme = useTheme();
   const scale = useRef(new Animated.Value(focused ? 1.06 : 1)).current;
 
   useEffect(() => {
@@ -34,11 +33,11 @@ const TabBarIcon: React.FC<{
       style={[
         styles.iconPill,
         {
-          backgroundColor: focused ? theme.colors.primarySoft : 'transparent',
+          backgroundColor: 'transparent',
           transform: [{ scale }],
         },
       ]}>
-      <Icon name={name} size={21} color={color} focused={focused} />
+      <Icon name={name} size={22} color={color} focused={focused} />
     </Animated.View>
   );
 };
@@ -54,9 +53,15 @@ export const MainTabs: React.FC = () => {
         headerShown: false,
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textSecondary,
+        tabBarActiveBackgroundColor: 'transparent',
+        tabBarInactiveBackgroundColor: 'transparent',
         tabBarShowLabel: true,
         tabBarLabelPosition: 'below-icon',
+        tabBarItemStyle: {
+          backgroundColor: 'transparent',
+        },
         tabBarLabelStyle: {
+          fontFamily: theme.typography.fontFamily.semibold,
           fontSize: 11,
           fontWeight: '600',
           marginTop: 2,
@@ -103,7 +108,7 @@ export const MainTabs: React.FC = () => {
       <Tab.Screen
         name={ROUTES.ROUTINE}
         component={RoutineScreen}
-        options={{ title: 'Routine' }}
+        options={{ title: 'Schedule' }}
       />
       <Tab.Screen
         name={ROUTES.SETTINGS}

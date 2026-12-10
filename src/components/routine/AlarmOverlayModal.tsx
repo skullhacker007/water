@@ -8,44 +8,90 @@ import {
   View,
 } from 'react-native';
 import { Button, Icon } from '@components/common';
-import { useCurrentTime, useDailyTotal } from '@hooks';
-import { startAlarmSound, stopAlarmSound } from '@platform/alarms/alarmSound';
+import { useAlarmSound, useCurrentTime, useDailyTotal } from '@hooks';
 import { useAppStore } from '@store';
 import { useTheme } from '@ui/theme';
 
+function getCurrentHHMM(date: Date): string {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(
+    date.getMinutes(),
+  ).padStart(2, '0')}`;
+}
+
 /**
- * Watches the interval alarm timer and renders a full-attention white & blue
- * modal when it is time to drink water.
+ * Watches interval, wake-up, and bedtime alarms and renders a full-attention
+ * white & blue modal when an alarm rings.
  */
 export const AlarmOverlayModal: React.FC = () => {
   const theme = useTheme();
   const { timeLabel } = useCurrentTime();
   const { glassSizeMl, addWater } = useDailyTotal();
+  const { startAlarmSound, stopAlarmSound } = useAlarmSound();
 
   const intervalAlarmEnabled = useAppStore(s => s.intervalAlarmEnabled);
   const nextAlarmAt = useAppStore(s => s.nextAlarmAt);
   const alarmRinging = useAppStore(s => s.alarmRinging);
+  const activeAlarmKind = useAppStore(s => s.activeAlarmKind);
+  const wakeAlarmEnabled = useAppStore(s => s.wakeAlarmEnabled);
+  const bedtimeAlarmEnabled = useAppStore(s => s.bedtimeAlarmEnabled);
+  const profile = useAppStore(s => s.profile);
   const settings = useAppStore(s => s.settings);
   const triggerAlarmNow = useAppStore(s => s.triggerAlarmNow);
   const dismissAlarm = useAppStore(s => s.dismissAlarm);
+  const syncHydrationSchedule = useAppStore(s => s.syncHydrationSchedule);
   const showToast = useAppStore(s => s.showToast);
 
   const pulse = useRef(new Animated.Value(1)).current;
+  const lastTriggeredMinuteRef = useRef<string>('');
 
-  // Watch the interval timer
+  // Watch interval timer AND wake/bedtime clock triggers
   useEffect(() => {
-    if (!intervalAlarmEnabled || nextAlarmAt === null || alarmRinging) {
+    if (alarmRinging) {
       return;
     }
+
+    const wakeTime = profile?.wakeTime ?? '09:00';
+    const bedTime = profile?.bedTime ?? '22:00';
+
     const check = () => {
-      if (Date.now() >= nextAlarmAt) {
-        triggerAlarmNow();
+      const now = new Date();
+      if (
+        intervalAlarmEnabled &&
+        nextAlarmAt !== null &&
+        now.getTime() >= nextAlarmAt
+      ) {
+        triggerAlarmNow('hydration');
+        return;
+      }
+
+      const hhmm = getCurrentHHMM(now);
+      const dayKey = `${now.toDateString()}-${hhmm}`;
+      if (lastTriggeredMinuteRef.current === dayKey) {
+        return;
+      }
+
+      if (wakeAlarmEnabled && hhmm === wakeTime) {
+        lastTriggeredMinuteRef.current = dayKey;
+        triggerAlarmNow('wake');
+      } else if (bedtimeAlarmEnabled && hhmm === bedTime) {
+        lastTriggeredMinuteRef.current = dayKey;
+        triggerAlarmNow('bedtime');
       }
     };
+
     check();
     const id = setInterval(check, 500);
     return () => clearInterval(id);
-  }, [alarmRinging, intervalAlarmEnabled, nextAlarmAt, triggerAlarmNow]);
+  }, [
+    alarmRinging,
+    bedtimeAlarmEnabled,
+    intervalAlarmEnabled,
+    nextAlarmAt,
+    profile?.bedTime,
+    profile?.wakeTime,
+    triggerAlarmNow,
+    wakeAlarmEnabled,
+  ]);
 
   // Play chime/vibration and pulse icon while ringing
   useEffect(() => {
@@ -82,24 +128,60 @@ export const AlarmOverlayModal: React.FC = () => {
       loop.stop();
       stopAlarmSound();
     };
-  }, [alarmRinging, pulse, settings.soundEnabled, settings.vibrationEnabled]);
+  }, [
+    alarmRinging,
+    pulse,
+    settings.soundEnabled,
+    settings.vibrationEnabled,
+    startAlarmSound,
+    stopAlarmSound,
+  ]);
 
   const handleTurnOffAndDrink = async () => {
     stopAlarmSound();
     await addWater(glassSizeMl);
-    dismissAlarm(true);
+    dismissAlarm(activeAlarmKind === 'hydration');
     showToast(`Alarm turned off — logged ${glassSizeMl} ml`, 'success');
   };
 
   const handleTurnOffOnly = () => {
     stopAlarmSound();
-    dismissAlarm(true);
-    showToast('Alarm turned off', 'info');
+    dismissAlarm(activeAlarmKind === 'hydration');
+    if (activeAlarmKind === 'hydration') {
+      syncHydrationSchedule();
+      showToast('Reminder dismissed — schedule synced', 'info');
+    } else {
+      showToast(
+        activeAlarmKind === 'wake'
+          ? 'Wake-up alert dismissed'
+          : 'Bedtime alert dismissed',
+        'info',
+      );
+    }
   };
 
   if (!alarmRinging) {
     return null;
   }
+
+  const isAlertOnly =
+    activeAlarmKind === 'wake' || activeAlarmKind === 'bedtime';
+
+  const title =
+    activeAlarmKind === 'wake'
+      ? 'Good Morning — Wake-Up Alert'
+      : activeAlarmKind === 'bedtime'
+      ? 'Bedtime Alert — Time to Sleep'
+      : 'Time to Drink Water!';
+
+  const subtitle =
+    activeAlarmKind === 'wake'
+      ? 'Your scheduled wake-up alert (routine only). Have a great day ahead!'
+      : activeAlarmKind === 'bedtime'
+      ? 'Your scheduled bedtime alert (sleep only). Wind down and get restful sleep.'
+      : 'Your hydration interval alarm is ringing. Log a glass to stay on track or dismiss to sync remaining slots.';
+
+  const drinkButtonLabel = `Turn Off & Drink (+${glassSizeMl} ml)`;
 
   return (
     <RNModal
@@ -130,7 +212,12 @@ export const AlarmOverlayModal: React.FC = () => {
                 transform: [{ scale: pulse }],
               },
             ]}>
-            <Icon name="bell" size={32} color={theme.colors.textInverse} focused />
+            <Icon
+              name={activeAlarmKind === 'hydration' ? 'bell' : 'routine'}
+              size={32}
+              color={theme.colors.textInverse}
+              focused
+            />
           </Animated.View>
 
           <View
@@ -148,42 +235,56 @@ export const AlarmOverlayModal: React.FC = () => {
             </Text>
           </View>
 
-          <Text
-            style={[
-              styles.title,
-              { color: theme.colors.textPrimary },
-            ]}>
-            Time to Drink Water!
+          <Text style={[styles.title, { color: theme.colors.textPrimary }]}>
+            {title}
           </Text>
           <Text
-            style={[
-              styles.subtitle,
-              { color: theme.colors.textSecondary },
-            ]}>
-            Your hydration interval alarm is ringing. Log a glass to stay on
-            track and turn off the alarm.
+            style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
+            {subtitle}
           </Text>
 
           <View style={styles.actions}>
-            <Button
-              label={`Turn Off & Drink (+${glassSizeMl} ml)`}
-              leftIcon={
-                <Icon
-                  name="water"
-                  size={18}
-                  color={theme.colors.textInverse}
-                  focused
+            {isAlertOnly ? (
+              <Button
+                label={
+                  activeAlarmKind === 'wake'
+                    ? 'Dismiss Wake-Up Alert'
+                    : 'Dismiss Bedtime Alert'
+                }
+                leftIcon={
+                  <Icon
+                    name="routine"
+                    size={18}
+                    color={theme.colors.textInverse}
+                    focused
+                  />
+                }
+                onPress={handleTurnOffOnly}
+                testID="alarm-turn-off-only"
+              />
+            ) : (
+              <>
+                <Button
+                  label={drinkButtonLabel}
+                  leftIcon={
+                    <Icon
+                      name="water"
+                      size={18}
+                      color={theme.colors.textInverse}
+                      focused
+                    />
+                  }
+                  onPress={handleTurnOffAndDrink}
+                  testID="alarm-turn-off-drink"
                 />
-              }
-              onPress={handleTurnOffAndDrink}
-              testID="alarm-turn-off-drink"
-            />
-            <Button
-              label="Turn Off Alarm"
-              variant="ghost"
-              onPress={handleTurnOffOnly}
-              testID="alarm-turn-off-only"
-            />
+                <Button
+                  label="Dismiss & Sync Schedule"
+                  variant="ghost"
+                  onPress={handleTurnOffOnly}
+                  testID="alarm-turn-off-only"
+                />
+              </>
+            )}
           </View>
         </View>
       </View>

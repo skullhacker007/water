@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { AlarmOverlayModal } from '@components';
+import { AlarmOverlayModal, CycleCelebrationModal } from '@components';
 import { NotFoundScreen } from '@screens/NotFound';
 import { useAppStore } from '@store';
 import { MainTabs } from './MainTabs';
@@ -28,6 +28,7 @@ export const RootNavigator: React.FC = () => {
         <RootStack.Screen name={ROUTES.NOT_FOUND} component={NotFoundScreen} />
       </RootStack.Navigator>
       <AlarmOverlayModal />
+      <CycleCelebrationModal />
     </NavigationContainer>
   );
 };

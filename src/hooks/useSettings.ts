@@ -1,12 +1,14 @@
 import { useCallback } from 'react';
 import { useContainer } from '@app/container';
+import { syncAutoCycleReminders } from '@services/reminders';
 import { saveSettings, type SaveSettingsInput } from '@services/settings';
 import { useAppStore } from '@store';
 
 export function useSettings() {
-  const { settingsRepo } = useContainer();
+  const { settingsRepo, reminderRepo, profileRepo, alarmPort } = useContainer();
   const settings = useAppStore(s => s.settings);
   const setSettings = useAppStore(s => s.setSettings);
+  const setReminders = useAppStore(s => s.setReminders);
   const showToast = useAppStore(s => s.showToast);
 
   const refresh = useCallback(async () => {
@@ -32,10 +34,26 @@ export function useSettings() {
       };
       const saved = await saveSettings(settingsRepo, nextInput);
       setSettings(saved);
-      showToast('Settings updated', 'success');
+      const syncedReminders = await syncAutoCycleReminders({
+        reminderRepo,
+        settingsRepo,
+        profileRepo,
+        alarmPort,
+      });
+      setReminders(syncedReminders);
+      showToast('Settings & schedule synced', 'success');
       return saved;
     },
-    [settingsRepo, settings, setSettings, showToast],
+    [
+      settingsRepo,
+      reminderRepo,
+      profileRepo,
+      alarmPort,
+      settings,
+      setSettings,
+      setReminders,
+      showToast,
+    ],
   );
 
   return {

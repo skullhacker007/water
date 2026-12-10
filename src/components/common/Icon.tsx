@@ -13,7 +13,8 @@ export type IconName =
   | 'undo'
   | 'check'
   | 'google'
-  | 'bottle';
+  | 'bottle'
+  | 'calendar';
 
 export interface IconProps {
   name: IconName;
@@ -412,6 +413,58 @@ export const Icon: React.FC<IconProps> = ({
             }}>
             G
           </Text>
+        </View>
+      );
+    }
+
+    case 'calendar': {
+      const box = Math.round(size * 0.8);
+      const r = Math.max(3, Math.round(size * 0.16));
+      return (
+        <View style={[styles.center, { width: size, height: size }]}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              width: Math.round(box * 0.56),
+              marginBottom: -1,
+            }}>
+            <View
+              style={{
+                width: stroke,
+                height: Math.max(3, Math.round(size * 0.16)),
+                backgroundColor: color,
+                borderRadius: stroke,
+              }}
+            />
+            <View
+              style={{
+                width: stroke,
+                height: Math.max(3, Math.round(size * 0.16)),
+                backgroundColor: color,
+                borderRadius: stroke,
+              }}
+            />
+          </View>
+          <View
+            style={{
+              width: box,
+              height: Math.round(box * 0.86),
+              borderRadius: r,
+              borderWidth: stroke,
+              borderColor: color,
+              overflow: 'hidden',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+            }}>
+            <View
+              style={{
+                width: '100%',
+                height: Math.max(3, Math.round(size * 0.2)),
+                backgroundColor: focused ? color : `${color}33`,
+              }}
+            />
+          </View>
         </View>
       );
     }

@@ -1,4 +1,5 @@
 import {
+  calculateHydrationTarget,
   computeDailyTotalMl,
   computeGlassesConsumed,
   computeGoalGlasses,
@@ -37,5 +38,50 @@ describe('domain/hydration', () => {
     expect(computeProgress(1500, 3000)).toBe(0.5);
     expect(computeProgress(4000, 3000)).toBe(1);
     expect(computeProgress(0, 3000)).toBe(0);
+  });
+
+  test('calculateHydrationTarget accounts for weight, age, sex, wakeTime, and bedTime', () => {
+    const baseMale = calculateHydrationTarget({
+      weightKg: 70,
+      age: 28,
+      sex: 'male',
+      wakeTime: '09:00',
+      bedTime: '22:00',
+    });
+    const female = calculateHydrationTarget({
+      weightKg: 70,
+      age: 28,
+      sex: 'female',
+      wakeTime: '09:00',
+      bedTime: '22:00',
+    });
+    const heavier = calculateHydrationTarget({
+      weightKg: 85,
+      age: 28,
+      sex: 'male',
+      wakeTime: '09:00',
+      bedTime: '22:00',
+    });
+    const older = calculateHydrationTarget({
+      weightKg: 70,
+      age: 68,
+      sex: 'male',
+      wakeTime: '09:00',
+      bedTime: '22:00',
+    });
+    const longerDay = calculateHydrationTarget({
+      weightKg: 70,
+      age: 28,
+      sex: 'male',
+      wakeTime: '06:00',
+      bedTime: '23:00',
+    });
+
+    expect(baseMale.awakeHours).toBe(13);
+    expect(female.estimatedMl).toBeLessThan(baseMale.estimatedMl);
+    expect(heavier.estimatedMl).toBeGreaterThan(baseMale.estimatedMl);
+    expect(older.estimatedMl).toBeLessThan(baseMale.estimatedMl);
+    expect(longerDay.awakeHours).toBe(17);
+    expect(longerDay.estimatedMl).toBeGreaterThan(baseMale.estimatedMl);
   });
 });

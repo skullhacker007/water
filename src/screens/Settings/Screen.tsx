@@ -1,35 +1,94 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Badge,
+  Button,
   Card,
   FadeInView,
   Header,
   Icon,
   ScreenContainer,
   Switch,
+  TimePickerField,
 } from '@components';
+import { calculateHydrationTarget } from '@domain/hydration';
 import { useProfile, useSettings } from '@hooks';
+import { useAppStore } from '@store';
 import { useTheme } from '@ui/theme';
-import { formatTime12h } from '@utils';
+import { formatLiters, formatTime12h } from '@utils';
 
 const GLASS_SIZE_OPTIONS = [150, 250, 300, 350, 500];
+const DAILY_GOAL_OPTIONS = [2000, 2450, 2500, 3000, 3500];
 
 export const SettingsScreen: React.FC = () => {
   const theme = useTheme();
   const { settings, refresh, updateSettings } = useSettings();
-  const { profile } = useProfile();
+  const { profile, updateProfile } = useProfile();
+  const syncHydrationSchedule = useAppStore(s => s.syncHydrationSchedule);
+  const showToast = useAppStore(s => s.showToast);
+
+  const [wakeTime, setWakeTime] = useState(profile?.wakeTime ?? '09:00');
+  const [bedTime, setBedTime] = useState(profile?.bedTime ?? '22:00');
+  const [scheduleError, setScheduleError] = useState<string | undefined>();
+  const [savingSchedule, setSavingSchedule] = useState(false);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (profile) {
+      setWakeTime(profile.wakeTime);
+      setBedTime(profile.bedTime);
+    }
+  }, [profile]);
+
   const dailyGoalMl = settings.dailyWaterGoalMl ?? 2500;
+
+  const handleSaveHours = async () => {
+    setScheduleError(undefined);
+    setSavingSchedule(true);
+    try {
+      await updateProfile({
+        age: profile?.age ?? null,
+        sex: profile?.sex ?? null,
+        heightCm: profile?.heightCm ?? null,
+        weightKg: profile?.weightKg ?? null,
+        wakeTime,
+        bedTime,
+        preferredLanguage: profile?.preferredLanguage ?? 'en',
+      });
+      if (!settings.goalIsManual) {
+        const recalculated = calculateHydrationTarget(
+          {
+            weightKg: profile?.weightKg ?? null,
+            age: profile?.age ?? null,
+            sex: profile?.sex ?? null,
+            wakeTime,
+            bedTime,
+          },
+          settings.glassSizeMl,
+        );
+        await updateSettings({
+          dailyWaterGoalMl: recalculated.estimatedMl,
+          goalIsManual: false,
+        });
+      }
+      syncHydrationSchedule();
+      showToast('Schedule updated & synced', 'success');
+    } catch (err) {
+      setScheduleError(
+        err instanceof Error ? err.message : 'Invalid wake or bedtime.',
+      );
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
 
   return (
     <ScreenContainer>
       <FadeInView delay={20}>
-        <Header title="Settings" subtitle="Hydration goals & preferences" />
+        <Header title="Settings" subtitle="Hydration goals & schedule sync" />
       </FadeInView>
 
       <FadeInView delay={80}>
@@ -63,11 +122,55 @@ export const SettingsScreen: React.FC = () => {
                     fontSize: theme.typography.size.xs,
                     marginTop: 2,
                   }}>
-                  Daily goal: {dailyGoalMl} ml
+                  Synced across Today, Water &amp; Schedule
                 </Text>
               </View>
             </View>
-            <Badge label={`${settings.glassSizeMl} ml glass`} tone="primary" />
+            <Badge label={formatLiters(dailyGoalMl)} tone="primary" />
+          </View>
+
+          <Text
+            style={{
+              color: theme.colors.textPrimary,
+              fontSize: theme.typography.size.sm,
+              fontWeight: theme.typography.weight.semibold,
+              marginBottom: theme.spacing.xs,
+            }}>
+            Daily Water Goal
+          </Text>
+          <View style={[styles.pillRow, { marginBottom: theme.spacing.md }]}>
+            {DAILY_GOAL_OPTIONS.map(goal => {
+              const active = dailyGoalMl === goal;
+              return (
+                <Pressable
+                  key={goal}
+                  onPress={() =>
+                    updateSettings({ dailyWaterGoalMl: goal, goalIsManual: true })
+                  }
+                  style={[
+                    styles.sizePill,
+                    {
+                      backgroundColor: active
+                        ? theme.colors.primary
+                        : theme.colors.surfaceMuted,
+                      borderColor: active
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                    },
+                  ]}>
+                  <Text
+                    style={{
+                      color: active
+                        ? theme.colors.textInverse
+                        : theme.colors.textPrimary,
+                      fontSize: theme.typography.size.xs,
+                      fontWeight: theme.typography.weight.semibold,
+                    }}>
+                    {formatLiters(goal)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <Text
@@ -111,39 +214,53 @@ export const SettingsScreen: React.FC = () => {
               );
             })}
           </View>
+        </Card>
+      </FadeInView>
 
-          {profile ? (
-            <View
-              style={[
-                styles.scheduleBox,
-                {
-                  backgroundColor: theme.colors.surfaceMuted,
-                  borderColor: theme.colors.primarySoft,
-                },
-              ]}>
+      <FadeInView delay={120}>
+        <Card style={{ marginBottom: theme.spacing.lg }}>
+          <View style={styles.goalHeader}>
+            <View>
               <Text
                 style={{
-                  color: theme.colors.textSecondary,
-                  fontSize: theme.typography.size.xs,
-                  fontWeight: theme.typography.weight.semibold,
+                  color: theme.colors.textPrimary,
+                  fontSize: theme.typography.size.md,
+                  fontWeight: theme.typography.weight.bold,
                 }}>
                 Active Hours
               </Text>
               <Text
                 style={{
-                  color: theme.colors.textPrimary,
-                  fontSize: theme.typography.size.sm,
-                  fontWeight: theme.typography.weight.bold,
+                  color: theme.colors.textSecondary,
+                  fontSize: theme.typography.size.xs,
                   marginTop: 2,
                 }}>
-                {formatTime12h(profile.wakeTime)} – {formatTime12h(profile.bedTime)}
+                {formatTime12h(wakeTime)} – {formatTime12h(bedTime)}
               </Text>
             </View>
-          ) : null}
+          </View>
+
+          <TimePickerField
+            label="Wake Time"
+            value={wakeTime}
+            onChangeText={setWakeTime}
+          />
+          <TimePickerField
+            label="Bedtime"
+            value={bedTime}
+            onChangeText={setBedTime}
+            errorText={scheduleError}
+          />
+          <Button
+            label="Update & Sync Schedule"
+            variant="secondary"
+            onPress={handleSaveHours}
+            loading={savingSchedule}
+          />
         </Card>
       </FadeInView>
 
-      <FadeInView delay={150}>
+      <FadeInView delay={160}>
         <Text
           style={{
             color: theme.colors.textPrimary,
@@ -188,6 +305,32 @@ export const SettingsScreen: React.FC = () => {
           />
         </Card>
       </FadeInView>
+
+      <FadeInView delay={200}>
+        <View style={styles.legalFooter}>
+          <Text
+            style={[
+              styles.legalTitle,
+              { color: theme.colors.textSecondary },
+            ]}>
+            AquaFlow v1.0.0 • Dot Phoenix Solutions
+          </Text>
+          <Text
+            style={[
+              styles.legalSub,
+              { color: theme.colors.textSecondary },
+            ]}>
+            For general hydration wellness only; not medical advice.
+          </Text>
+          <Text
+            style={[
+              styles.legalSub,
+              { color: theme.colors.textSecondary },
+            ]}>
+            Support: info@dotphoenixsolutions.com
+          </Text>
+        </View>
+      </FadeInView>
     </ScreenContainer>
   );
 };
@@ -224,14 +367,21 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  scheduleBox: {
-    marginTop: 14,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
   divider: {
     height: 1,
     marginVertical: 4,
+  },
+  legalFooter: {
+    alignItems: 'center',
+    paddingVertical: 18,
+    gap: 4,
+  },
+  legalTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  legalSub: {
+    fontSize: 11,
+    textAlign: 'center',
   },
 });

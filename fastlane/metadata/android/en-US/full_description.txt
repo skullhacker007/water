@@ -1,0 +1,16 @@
+Stay consistently hydrated every day with Water (AquaFlow) — a clean, offline-first hydration tracker and daily routine assistant.
+
+KEY FEATURES
+• Smart Daily Hydration Goal: Calculates a personalized daily water target from your wake time, bedtime, age, sex, and optional weight.
+• One-Tap Water Logging: Log glasses or custom ml/oz amounts quickly, track progress with an animated ring, and review your daily intake history.
+• Reliable Native Alarms: Built with native Android AlarmManager and BootReceiver so your reminders fire on time even when the app is closed or after a device reboot.
+• Flexible Interval & Routine Reminders: Set interval hydration reminders or custom routine alarms with snooze, completion tracking, and optional voice announcements.
+• 100% Offline-First & Private: Your profile, intake logs, and reminder schedules stay on your device. No account required, no ads, and no tracking.
+• Light & Dark Themes: Crisp, distraction-free interface designed for phones and tablets.
+
+Developed by Dot Phoenix Solutions (https://www.dotphoenixsolutions.com/)
+Support: info@dotphoenixsolutions.com
+Privacy Policy: https://www.dotphoenixsolutions.com/resources/privacy-policy
+Terms & Conditions: https://www.dotphoenixsolutions.com/resources/terms-and-conditions
+
+Wellness Notice: AquaFlow is intended for general daily hydration wellness and informational tracking only, and is not a substitute for professional medical advice.

@@ -1,0 +1,6 @@
+Initial Play Store release of Water (AquaFlow):
+- Personalized daily hydration setup and goal calculation
+- Animated water intake progress ring and quick-log controls
+- Native Android exact-alarm reminders with boot recovery and voice alerts
+- Responsive layout with animated river & fish illustration on larger screens
+- Light and dark theme support

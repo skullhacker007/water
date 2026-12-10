@@ -51,7 +51,7 @@ describe('components and Dashboard smoke tests', () => {
       </ThemeProvider>,
     );
     expect(getByText('3 / 10 glasses')).toBeTruthy();
-    expect(getByText('750 ml of 2500 ml goal')).toBeTruthy();
+    expect(getByText('750 ml of 2.5 L goal')).toBeTruthy();
   });
 
   test('DashboardScreen renders empty state and partial state', async () => {
@@ -87,7 +87,7 @@ describe('components and Dashboard smoke tests', () => {
     );
 
     expect(partial.getByText('2 / 10 glasses')).toBeTruthy();
-    expect(partial.getByText('500 ml of 2500 ml goal')).toBeTruthy();
+    expect(partial.getByText('500 ml of 2.5 L goal')).toBeTruthy();
     expect(partial.getByText('Undo Last')).toBeTruthy();
   });
 });

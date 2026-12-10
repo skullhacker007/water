@@ -14,7 +14,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   glassSizeMl: 250,
   dailyWaterGoalMl: null,
   goalIsManual: false,
-  voiceEnabled: false,
+  voiceEnabled: true,
   soundEnabled: true,
   vibrationEnabled: true,
   remindersEnabled: true,

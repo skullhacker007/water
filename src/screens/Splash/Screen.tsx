@@ -1,6 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  playSplashWaterSound,
+  stopSplashWaterSound,
+} from '@platform/alarms/alarmSound';
 import { useTheme } from '@ui/theme';
 
 export const SplashScreen: React.FC = () => {
@@ -14,7 +18,6 @@ export const SplashScreen: React.FC = () => {
   const bubble2 = useRef(new Animated.Value(0)).current;
   const bubble3 = useRef(new Animated.Value(0)).current;
   const textSlide = useRef(new Animated.Value(14)).current;
-  const barProgress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const entrance = Animated.parallel([
@@ -43,12 +46,6 @@ export const SplashScreen: React.FC = () => {
         delay: 140,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
-      }),
-      Animated.timing(barProgress, {
-        toValue: 1,
-        duration: 2800,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: false,
       }),
     ]);
 
@@ -96,6 +93,7 @@ export const SplashScreen: React.FC = () => {
     b1.start();
     b2.start();
     b3.start();
+    playSplashWaterSound();
 
     return () => {
       entrance.stop();
@@ -103,9 +101,9 @@ export const SplashScreen: React.FC = () => {
       b1.stop();
       b2.stop();
       b3.stop();
+      stopSplashWaterSound();
     };
   }, [
-    barProgress,
     bubble1,
     bubble2,
     bubble3,
@@ -156,11 +154,6 @@ export const SplashScreen: React.FC = () => {
   const bubble3Opacity = bubble3.interpolate({
     inputRange: [0, 0.2, 0.8, 1],
     outputRange: [0, 0.9, 0.7, 0],
-  });
-
-  const barWidth = barProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['8%', '100%'],
   });
 
   return (
@@ -245,29 +238,52 @@ export const SplashScreen: React.FC = () => {
               transform: [{ translateY: textSlide }],
             },
           ]}>
-          <Text style={[styles.title, { color: theme.colors.textPrimary }]}>
-            Water
+          <Text
+            style={[
+              styles.title,
+              {
+                color: theme.colors.textPrimary,
+                fontFamily: theme.typography.fontFamily.extrabold,
+              },
+            ]}>
+            AquaFlow
           </Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
-            Stay hydrated, every day
+          <Text
+            style={[
+              styles.subtitle,
+              {
+                color: theme.colors.textSecondary,
+                fontFamily: theme.typography.fontFamily.medium,
+              },
+            ]}>
+            Stay hydrated —{' '}
+            <Text style={{ color: theme.colors.primary }}>
+              flowing with your day
+            </Text>
           </Text>
         </Animated.View>
       </View>
 
-      <View style={styles.footer}>
-        <View
-          style={[styles.track, { backgroundColor: theme.colors.primarySoft }]}>
-          <Animated.View
-            style={[
-              styles.fill,
-              {
-                backgroundColor: theme.colors.primary,
-                width: barWidth,
-              },
-            ]}
-          />
-        </View>
-      </View>
+      <Animated.View style={[styles.footer, { opacity: glassOpacity }]}>
+        <Text
+          style={[
+            styles.developedBy,
+            {
+              color: theme.colors.textSecondary,
+              fontFamily: theme.typography.fontFamily.regular,
+            },
+          ]}>
+          Developed by{' '}
+          <Text
+            style={{
+              color: theme.colors.textPrimary,
+              fontFamily: theme.typography.fontFamily.bold,
+              fontWeight: '700',
+            }}>
+            Dot Phoenix Solutions
+          </Text>
+        </Text>
+      </Animated.View>
     </SafeAreaView>
   );
 };
@@ -349,7 +365,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 38,
     fontWeight: '800',
-    letterSpacing: -1,
+    letterSpacing: -0.8,
   },
   subtitle: {
     fontSize: 15,
@@ -360,17 +376,11 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: 'center',
     width: '100%',
-    maxWidth: 220,
     alignSelf: 'center',
   },
-  track: {
-    width: '100%',
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 2,
+  developedBy: {
+    fontSize: 12,
+    fontWeight: '500',
+    letterSpacing: 0.3,
   },
 });

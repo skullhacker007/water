@@ -1,345 +1,174 @@
-Debug APK: c:\Users\Chowdary\Desktop\Project\Water\android\app\build\outputs\apk\debug\app-debug.apk
-Release APK: c:\Users\Chowdary\Desktop\Project\Water\android\app\build\outputs\apk\release\app-release.apk
+# Water (AquaFlow) — Smart Hydration & Daily Routine Assistant
 
-# Water: Software Architecture
-
-**Scope:** Android-only, offline-first routine assistant (React Native CLI, bare workflow, TypeScript, with Kotlin for native alarms).
-**Status:** Proposed. Decisions marked ADR are final unless revisited in a new ADR.
+An offline-first hydration tracker and daily routine reminder app built with **React Native (0.89.0)**, **TypeScript**, **Kotlin** native Android alarms, and **Vite + React Native Web** for browser preview.
 
 ---
 
-## 1. Architectural principles
+## Key Features
 
-1. **Device is the system of record.** SQLite on the phone owns profile, settings, intake, and reminders. Nothing requires a network.
-2. **Alarms do not depend on JavaScript being alive.** Reminder delivery runs in native Android code (AlarmManager, BroadcastReceiver, NotificationManager). The JS layer schedules and displays; it does not fire.
-3. **AI and Google services are optional adapters.** No core path imports them. Removing them must not change reminder or tracking behaviour.
-4. **Dependencies point inward.** UI → application services → domain → repositories/adapters. Domain code has no React, no Android, and no SQLite imports.
-5. **Idempotent scheduling.** Every reminder has a deterministic alarm ID so rescheduling replaces rather than duplicates.
-
----
-
-## 2. Context view
-
-```
-┌──────────────────────────── Android device ─────────────────────────────┐
-│                                                                         │
-│  ┌──────────── Water app process (JS/Hermes) ────────────┐              │
-│  │ Screens → Store (Zustand) → Application services       │              │
-│  │                              │                         │              │
-│  │                    Repositories → SQLite (op-sqlite*)  │              │
-│  │                              │                         │              │
-│  │             Native bridge (TurboModule)                 │              │
-│  └──────────────────────────────┬─────────────────────────┘              │
-│                                 │                                        │
-│  ┌──────────── Native Android (Kotlin) ──────────────────┐              │
-│  │ AlarmScheduler → AlarmManager                          │              │
-│  │ AlarmReceiver  → NotificationManager / Notifee         │              │
-│  │ BootReceiver   → re-registers alarms                   │              │
-│  │ TTS engine     → Android Text-to-Speech                │              │
-│  └────────────────────────────────────────────────────────┘              │
-│                                                                         │
-│  Optional (online only, user-enabled):                                  │
-│    Google Sign-In  ·  AI provider API (user-chosen)                     │
-└─────────────────────────────────────────────────────────────────────────┘
-```
-
-\* SQLite library choice is recorded in ADR-003. The README names SQLite; the driver is an implementation detail.
-
-**External systems:** none required. Google Sign-In and AI providers are optional outbound integrations.
+- **Personalized Daily Hydration Setup:** Calculates daily water targets (in ml and glasses) from wake time, bedtime, age, sex, and optional weight (`src/domain/hydration`).
+- **Today Dashboard & Missed-Schedule Sync:** Animated `ProgressRing`, `GlassCounter`, quick-log & undo controls, plus automatic missed-slot rebalancing (`rebalanceHydrationSchedule`) with a dedicated Dashboard sync card (`src/screens/Dashboard`).
+- **Monthly Water Calendar:** Full month calendar with goal-met / in-progress day indicators and a selected-day result block showing completion percentage, glasses, and intake logs (`src/screens/WaterTracker`, `useMonthlyWaterHistory`).
+- **Cycle Completion Celebration:** Automatic celebratory modal (`CycleCelebrationModal`) with animated particle burst and daily stats when the daily water goal is reached.
+- **Reliable Native Android Alarms:** Scheduled via Android `AlarmManager` (`AlarmScheduler.kt`, `AlarmReceiver.kt`), automatically restored after reboot/update/time-change (`BootReceiver.kt`), with notification channels (`ChannelSetup.kt`) and optional Android Text-to-Speech announcements (`SpeechBridge.kt`).
+- **Alert-Only Wake & Bedtime Alarms:** Dedicated Wake-Up and Bedtime routine/sleep alerts (`WakeBedAlarmCard`, `AlarmOverlayModal`) alongside interval hydration reminders.
+- **Ocean Wave River & Fish Footer:** Seamless sinusoidal ocean wave flow (`react-native-svg`) with 4 distinct animated fish species (`clownfish`, `tang`, `koi`, `angelfish`) rendered identically across Web, Windows `.exe`, and Android `.apk` on mid/large screens (`RiverWater.tsx`).
+- **Offline-First & Private:** All profile, intake, and reminder data stays on-device with no required account, no ads, and no tracking.
+- **Light & Dark Themes:** Full theme support (`src/ui/theme`) plus multi-screen navigation (`Splash`, `Onboarding`, `Dashboard`, `WaterTracker`, `Routine`, `Settings`, `SignIn`).
 
 ---
 
-## 3. Layers and modules
+## App Icon & Branding
 
-| Layer | Location | Responsibility | May import |
-|---|---|---|---|
-| Presentation | `src/screens`, `src/components`, `src/navigation` | Render state, dispatch intents | Store, application services, types |
-| State | `src/store` | Zustand slices for UI/session state; no persistence logic | Application services, types |
-| Application | `src/services/*` | Use cases: log water, create reminder, reconcile alarms, export data | Domain, repository interfaces, native-alarm interface |
-| Domain | `src/domain` | Pure logic: hydration math, unit conversion, schedule generation, DST-safe time arithmetic | Nothing (pure TypeScript) |
-| Data | `src/database` | Migrations, schema, repository implementations | Domain types, SQLite driver |
-| Platform adapters | `src/platform/{alarms,notifications,voice,ai,identity}` | Interfaces plus implementations (native, web-preview stub, AI provider, Google) | Native modules, vendor SDKs |
-| Native | `android/app/src/main/java/.../` | `alarm/`, `boot/`, `voice/`, `notifications/` | Android SDK only |
-
-**Rules enforced by lint (ESLint `no-restricted-imports`):**
-- `screens/` and `components/` may not import `database/`, `platform/`, or vendor SDKs.
-- `domain/` may not import anything outside `domain/`.
-- Only `platform/ai/` may import an AI SDK. Only `platform/identity/` may import Google Sign-In.
-
-### Suggested folder layout
-
-```
-src/
-  domain/
-    hydration/          # totals, goal calculation, glass math
-    schedule/           # reminder generation, sleep-window exclusion, DST handling
-    units/              # cm/ft-in, kg conversions
-    model/              # Profile, Settings, WaterEntry, Reminder, ReminderEvent
-  database/
-    client.ts           # open DB, enable foreign keys, WAL mode
-    migrations/         # 0001_init.ts, 0002_..., ordered, each with up/down
-    repositories/       # ProfileRepo, SettingsRepo, WaterRepo, ReminderRepo
-  services/
-    profile/            # onboarding and edit use cases
-    hydration/          # logWater, undo, dailyTotal
-    reminders/          # createReminder, reconcileAlarms, snooze, complete
-    export/             # local JSON export (planned)
-  platform/
-    alarms/             # AlarmPort interface + NativeAlarmAdapter + WebStub
-    notifications/      # NotificationPort + Notifee adapter
-    voice/              # SpeechPort + Android TTS adapter
-    ai/                 # AiProvider interface + GeminiAdapter (example) + NoopAdapter
-    identity/           # IdentityPort + GoogleSignInAdapter + NoopAdapter
-  store/                # Zustand slices
-  screens/ components/ navigation/ types/ utils/
-android/app/src/main/java/<pkg>/
-  alarm/     AlarmScheduler.kt, AlarmReceiver.kt, AlarmStore.kt
-  boot/      BootReceiver.kt
-  voice/     SpeechBridge.kt (if native TTS wrapper is needed)
-  notifications/  ChannelSetup.kt
-  bridge/    WaterAlarmModule.kt (TurboModule / NativeModule)
-```
+- **Master Icon (1024×1024):** `assets/icon-isometric-1024.png` — transparent-background 3D isometric glass of water with surface ripples and bubbles.
+- **Play Store Icon (512×512):** `assets/play-store-icon-512.png`
+- **Windows Desktop Icon:** `assets/icon-isometric.ico`
+- **Android Launcher Icons:** `android/app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` and `ic_launcher_round.png`
+- **Web Favicon & Touch Icon:** `public/favicon.png`, `public/icon-192.png`
 
 ---
 
-## 4. Data architecture
+## Tech Stack
 
-### 4.1 Storage decisions
-
-- **Engine:** SQLite only (no other database engine).
-- **Driver:** a maintained SQLite library with synchronous or JSI access (ADR-003). Evaluate against the React Native version in use before adding it.
-- **Journal mode:** WAL. **Foreign keys:** enabled on every connection.
-- **Migrations:** numbered, forward-only in production, each with a test that runs from an empty DB and from every prior version.
-
-### 4.2 Schema (refines README section 6)
-
-```sql
-CREATE TABLE user_profile (
-  id              INTEGER PRIMARY KEY CHECK (id = 1),   -- single-user row
-  age             INTEGER CHECK (age BETWEEN 5 AND 120),
-  sex             TEXT CHECK (sex IN ('male','female','other','prefer_not_to_say')),
-  height_cm       REAL,                                  -- store canonical metric
-  weight_kg       REAL CHECK (weight_kg > 0),
-  wake_time       TEXT NOT NULL,                         -- 'HH:MM' local
-  bed_time        TEXT NOT NULL,
-  preferred_language TEXT NOT NULL CHECK (preferred_language IN ('en','te','both')),
-  created_at      INTEGER NOT NULL,                      -- epoch ms UTC
-  updated_at      INTEGER NOT NULL
-);
-
-CREATE TABLE app_settings (
-  id                   INTEGER PRIMARY KEY CHECK (id = 1),
-  glass_size_ml        INTEGER NOT NULL DEFAULT 250 CHECK (glass_size_ml BETWEEN 50 AND 1000),
-  daily_water_goal_ml  INTEGER CHECK (daily_water_goal_ml IS NULL OR daily_water_goal_ml > 0),
-  goal_is_manual       INTEGER NOT NULL DEFAULT 0,       -- 1 = user-set, 0 = estimated
-  voice_enabled        INTEGER NOT NULL DEFAULT 0,
-  sound_enabled        INTEGER NOT NULL DEFAULT 1,
-  vibration_enabled    INTEGER NOT NULL DEFAULT 1,
-  reminders_enabled    INTEGER NOT NULL DEFAULT 1,
-  ai_provider          TEXT,                              -- NULL = AI off
-  updated_at           INTEGER NOT NULL
-);
-
-CREATE TABLE water_entries (
-  id          INTEGER PRIMARY KEY,
-  amount_ml   INTEGER NOT NULL CHECK (amount_ml > 0),
-  recorded_at INTEGER NOT NULL,                           -- epoch ms UTC
-  local_day   TEXT NOT NULL,                              -- 'YYYY-MM-DD' in device zone at write time
-  deleted_at  INTEGER                                     -- soft delete supports undo
-);
-CREATE INDEX idx_water_local_day ON water_entries(local_day) WHERE deleted_at IS NULL;
-
-CREATE TABLE reminders (
-  id              TEXT PRIMARY KEY,                       -- UUID; also seeds alarm request code
-  title           TEXT NOT NULL,
-  reminder_type   TEXT NOT NULL CHECK (reminder_type IN ('wake','hydration','sleep_prep','bedtime','custom')),
-  scheduled_time  TEXT NOT NULL,                          -- 'HH:MM' local
-  repeat_rule     TEXT NOT NULL DEFAULT 'daily',
-  enabled         INTEGER NOT NULL DEFAULT 1,
-  voice_enabled   INTEGER NOT NULL DEFAULT 0,
-  generated_from  TEXT NOT NULL DEFAULT 'auto' CHECK (generated_from IN ('auto','user')),
-  created_at      INTEGER NOT NULL,
-  updated_at      INTEGER NOT NULL
-);
-
-CREATE TABLE reminder_events (
-  id            INTEGER PRIMARY KEY,
-  reminder_id   TEXT NOT NULL REFERENCES reminders(id) ON DELETE CASCADE,
-  scheduled_for INTEGER NOT NULL,                         -- epoch ms UTC of the fire time
-  event_status  TEXT NOT NULL CHECK (event_status IN ('fired','completed','snoozed','dismissed','skipped','missed')),
-  completed_at  INTEGER,
-  UNIQUE (reminder_id, scheduled_for)                     -- idempotency guard
-);
-
-CREATE TABLE schema_meta (version INTEGER NOT NULL);
-```
-
-**Design notes**
-- **Single-row tables** (`user_profile`, `app_settings`) are enforced with `CHECK (id = 1)`. This matches a single-user, on-device model.
-- **Time storage:** timestamps for events are epoch-ms UTC. Schedule times are local `HH:MM` strings, because "9:00 AM" must stay 9:00 AM across DST and time-zone changes. Conversion happens in `domain/schedule`.
-- **`local_day`** is written at insert time. Daily totals never recompute from timestamps with a different zone, so history stays stable if the user travels.
-- **Soft delete** on water entries makes undo a state change, not data loss, and supports the "preserve historical totals" requirement.
-- **`UNIQUE (reminder_id, scheduled_for)`** is the database-level guard for "avoid duplicate notifications."
-- **`ai_provider`** stores only the provider identifier. The API key is never stored in SQLite (see section 7).
-
----
-
-## 5. Key runtime flows
-
-### 5.1 Logging water
-1. Dashboard dispatches `logWater(amount)`.
-2. `services/hydration` writes a `water_entries` row with `local_day` computed from the device zone.
-3. Store updates the day total from the repository (single source of truth), not from a local counter.
-4. Undo sets `deleted_at`. The same service path recomputes totals.
-
-### 5.2 Creating or editing a reminder
-1. `services/reminders` validates the input (time format, sleep-window overlap unless the user confirms).
-2. `ReminderRepo` writes the row.
-3. `reconcileAlarms()` computes the desired set of alarms for the next N days from `domain/schedule`, diffs it against the current set, then calls `AlarmPort.cancel(id)` and `AlarmPort.schedule(id, epochMs, payload)` as needed.
-4. Each alarm's request code is derived from `reminders.id` and the fire time, so repeated calls are idempotent.
-
-### 5.3 Alarm firing (fully native, app may be closed)
-1. `AlarmManager` fires a broadcast PendingIntent to `AlarmReceiver`.
-2. `AlarmReceiver` reads the payload, posts the notification via the channel created in `ChannelSetup`, and speaks the text if voice is enabled and sound/silent rules allow.
-3. The receiver writes a `fired` row to `reminder_events` through a small native SQLite write or a queued event file that the JS side drains on next launch. (ADR-005 decides which.)
-4. Notification actions (complete, snooze, dismiss) are handled natively and update `reminder_events`. Snooze calls `AlarmScheduler` directly, so it works without JS.
-
-### 5.4 Reboot, app update, time or time-zone change
-- `BootReceiver` (on `BOOT_COMPLETED` and `LOCKED_BOOT_COMPLETED` if direct-boot support is needed) re-runs the native reschedule from the alarm store.
-- `ACTION_TIME_CHANGED`, `ACTION_TIMEZONE_CHANGED`, and `MY_PACKAGE_REPLACED` trigger `reconcileAlarms()`.
-- On app start, `reconcileAlarms()` runs once as a safety net.
-
-### 5.5 Alarm store on the native side
-AlarmManager has no query API, so the native layer keeps its own small record of registered alarms (request code, fire time, reminder ID) in a private file or table. The source of truth for *what should exist* is still SQLite; the native store records *what was registered* so cancellation and reboot restore are exact.
-
----
-
-## 6. Platform interfaces (TypeScript)
-
-```ts
-// platform/alarms/AlarmPort.ts
-export interface AlarmPort {
-  schedule(req: { id: number; fireAtEpochMs: number; payload: ReminderPayload }): Promise<void>;
-  cancel(id: number): Promise<void>;
-  cancelAll(): Promise<void>;
-  listRegistered(): Promise<Array<{ id: number; fireAtEpochMs: number }>>;
-  canScheduleExact(): Promise<boolean>;
-  openExactAlarmSettings(): Promise<void>;
-}
-
-// platform/voice/SpeechPort.ts
-export interface SpeechPort {
-  speak(text: string, lang: 'en' | 'te'): Promise<void>;
-  stop(): void;
-  isAvailable(lang: 'en' | 'te'): Promise<boolean>;
-}
-
-// platform/ai/AiProvider.ts
-export interface AiProvider {
-  readonly id: string;
-  complete(input: { prompt: string; context: AiContext }, signal?: AbortSignal): Promise<string>;
-}
-// AiContext is built by services/ai from an explicit, user-approved allowlist.
-// Raw profile or health fields are never included by default.
-
-// platform/identity/IdentityPort.ts
-export interface IdentityPort {
-  signIn(): Promise<{ userId: string; displayName?: string } | null>;
-  signOut(): Promise<void>;
-  current(): Promise<{ userId: string } | null>;
-}
-```
-
-The web preview registers `WebAlarmStub` and `WebSpeechStub` that return `false` for availability and show a clear "not available in preview" message. They never pretend to schedule.
-
-Dependency injection: a single `createContainer()` in `src/app/container.ts` wires adapters by platform and by feature flag. Tests inject fakes.
-
----
-
-## 7. Security and privacy
-
-| Concern | Decision |
+| Area | Technology |
 |---|---|
-| Sign-in | Google Sign-In only, optional. No username/password. Identity is never required for local features. |
-| AI credentials | User-supplied key, stored via Android Keystore-backed storage. Documented as a personal-prototype model; a shared key needs a backend proxy, which is out of scope. |
-| AI data egress | Explicit consent screen before first AI use. Only fields in the `AiContext` allowlist are sent. Health-related data is excluded unless the user opts in per request. |
-| Local data | Stays in app-private storage. Android backup disabled for the DB (`android:allowBackup="false"` or explicit backup rules) so user data is not silently uploaded. |
-| Export | Manual, user-initiated, to a file chosen via the system file picker. Never automatic. |
-| Deletion | "Delete all local data" clears SQLite, the native alarm store, and cancels all alarms. |
-| Logging | No profile, health, or prompt content in logs. Release builds strip debug logs. |
-| Secrets | Nothing in source control. `.env` is git-ignored. |
+| Mobile Framework | React Native `0.89.0` (New Architecture / Hermes), React `19.3.0` |
+| Vector Graphics | `react-native-svg` `15.16.2` (shared across Android, iOS, Web, and `.exe`) |
+| Language | TypeScript `6.0.3` |
+| State Management | Zustand `5.1.0` (`src/store/useAppStore.ts`) |
+| Navigation | `@react-navigation/native` `7.x`, `native-stack`, `bottom-tabs` |
+| Native Android | Kotlin `2.3.21`, `minSdk 24`, `compileSdk 37`, `targetSdk 37` |
+| Web & Windows Desktop | Vite `8.4.2`, `react-native-web` `0.21.4`, C# standalone launcher (`AquaFlow.exe`) |
+| Testing & Quality | Jest `29.6.3`, `@testing-library/react-native`, ESLint, `tsc` |
 
 ---
 
-## 8. Error handling and resilience
+## Project Structure
 
-- **Repository errors** surface as typed errors (`StorageError`, `MigrationError`). The UI shows a recoverable message and offers retry; it never silently drops a log entry.
-- **Alarm registration failure** (e.g., exact-alarm permission denied) falls back to inexact alarms with a visible banner and a link to settings. The app does not claim exact timing when it cannot deliver it.
-- **Doze and OEM battery restrictions** are detected where possible (`PowerManager.isIgnoringBatteryOptimizations`). The app shows a guidance screen; it does not promise delivery.
-- **AI errors** (missing key, offline, quota, 4xx/5xx) map to a single `AiUnavailable` result. Reminders and tracking never await AI.
-- **Migration failure** aborts startup into a safe-mode screen with an export option. The DB file is backed up before any migration runs.
-
----
-
-## 9. Testing strategy
-
-| Level | Tooling | What it covers |
-|---|---|---|
-| Domain unit | Jest | Hydration math, unit conversion, schedule generation, sleep-window exclusion, DST transitions, local-midnight rollover |
-| Repository / migration | Jest + SQLite in-memory | Each migration from empty and from every prior version; constraint checks; soft-delete undo |
-| Service | Jest with fake ports | `reconcileAlarms` idempotency; logWater totals; AI fallback path |
-| Component | React Native Testing Library | Dashboard states (empty, partial, goal reached, offline) |
-| Native | JUnit + Robolectric | AlarmScheduler request-code stability, BootReceiver logic |
-| Device | Manual + scripted on real hardware | Reboot, Doze, force-stop, permission denial, time-zone change, app update, exact-alarm revocation |
-| Release | Signed AAB on internal track | Install, upgrade, data migration from previous build |
-
-**CI gates (GitHub Actions or equivalent):** `pnpm typecheck`, `pnpm lint`, `pnpm test`, Android debug build, and the import-boundary lint rule.
-
----
-
-## 10. Build, configuration, and release
-
-- **Package manager:** pnpm, one lockfile. Node LTS pinned in `.nvmrc`/`engines`.
-- **Build variants:** `debug`, `release`. Feature flags (`AI_ENABLED`, `GOOGLE_SIGNIN_ENABLED`) come from `build.gradle` / a typed config module, not runtime secrets.
-- **Versioning:** `versionCode` increments every build; `versionName` follows SemVer. DB schema version is independent.
-- **Signing:** upload key managed outside the repo. Play App Signing enabled.
-- **Permissions declared:** `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM` (or `USE_EXACT_ALARM`, per ADR-006), `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `INTERNET` (only needed for optional features; verify whether it can be scoped by variant).
-
----
-
-## 11. Architecture decision records
-
-| ID | Decision | Status |
-|---|---|---|
-| ADR-001 | React Native CLI bare workflow, not Expo managed | Accepted (README) |
-| ADR-002 | SQLite is the only database; no cloud DB, no sync | Accepted |
-| ADR-003 | SQLite driver: choose a maintained, JSI-capable library compatible with the chosen RN version | Open: evaluate in Phase 1 |
-| ADR-004 | Native AlarmManager + BroadcastReceiver for all firing and rescheduling | Accepted |
-| ADR-005 | How native alarm receivers persist `reminder_events`: direct native SQLite write vs. queued file drained by JS | Open: prototype both in Phase 3 |
-| ADR-006 | `SCHEDULE_EXACT_ALARM` vs `USE_EXACT_ALARM` based on Play policy for a reminder app | Open: confirm current policy before Phase 3 |
-| ADR-007 | Google Sign-In is the only identity method and is optional | Accepted |
-| ADR-008 | AI is provider-agnostic behind `AiProvider`; no core dependency | Accepted |
-| ADR-009 | Voice (TTS) via Android engine only; no cloud speech | Accepted (README: offline core) |
-
----
-
-## 12. Open questions
-
-1. Should height and sex stay required at onboarding, or become optional with the goal set manually? (Affects `user_profile` constraints.)
-2. Which AI provider(s) ship first, and does the user bring their own key for all of them?
-3. Telugu TTS: confirm the target device has a Telugu voice; otherwise fall back to English text with a notice.
-4. Direct-boot support needed (alarms before first unlock), or is post-unlock restore acceptable?
+```text
+Water/
+├── App.tsx                         # Root React Native entrypoint
+├── index.js / index.html           # Native & Web entrypoints
+├── package.json                    # Scripts and dependencies
+├── PRIVACY_POLICY.md               # App privacy policy for Play Store
+├── assets/
+│   ├── icon-isometric-1024.png     # Master transparent isometric water-in-glass icon
+│   ├── icon-isometric.ico          # Multi-size Windows .exe icon
+│   └── play-store-icon-512.png     # 512×512 Play Store listing icon
+├── public/                         # Web favicon & icons
+├── scripts/
+│   └── build-exe.ps1               # Windows standalone .exe build script
+├── windows/
+│   ├── AquaFlowLauncher.cs         # Self-contained C# desktop launcher
+│   └── build/AquaFlow.exe          # Built Windows desktop executable
+├── src/
+│   ├── app/                        # App root, DI container
+│   ├── auth/                       # AuthProvider, session & authGuard
+│   ├── components/
+│   │   ├── common/                 # Button, Card, Badge, Modal, Switch, TextField, FadeInView, Icon
+│   │   ├── feedback/               # Toast, LoadingState, ErrorView
+│   │   ├── layout/                 # ScreenContainer, Header, Footer
+│   │   ├── routine/                # IntervalAlarmCard, WakeBedAlarmCard, ReminderCard, TimePickerField, AlarmOverlayModal
+│   │   └── water/                  # ProgressRing, GlassCounter, IntakeHistoryItem, RiverWater, CycleCelebrationModal
+│   ├── database/                   # Client, migrations, repositories
+│   ├── domain/                     # Pure TypeScript: hydration, schedule, units, model
+│   ├── hooks/                      # Custom React hooks
+│   ├── i18n/                       # Localization helpers
+│   ├── navigation/                 # Root & MainTabs navigators
+│   ├── platform/                   # Platform ports & adapters (alarms, notifications, voice, ai, identity)
+│   ├── screens/                    # Splash, Onboarding, Dashboard, WaterTracker, Routine, Settings, SignIn, NotFound
+│   ├── services/                   # Application use cases (hydration, profile, reminders, settings, export, ai)
+│   ├── store/                      # Zustand store
+│   ├── ui/                         # Design tokens, light/dark themes, useResponsive()
+│   └── utils/                      # Time formatting & helpers
+├── android/
+│   ├── keystore.properties.example # Release signing template
+│   └── app/
+│       ├── build.gradle            # Release signing & ProGuard/R8 config
+│       ├── proguard-rules.pro      # Keep rules for com.water.* and React Native
+│       └── src/main/java/com/water/
+│           ├── alarm/              # AlarmScheduler.kt, AlarmReceiver.kt, AlarmStore.kt
+│           ├── boot/               # BootReceiver.kt
+│           ├── bridge/             # WaterAlarmModule.kt, WaterAlarmPackage.kt
+│           ├── notifications/      # ChannelSetup.kt
+│           └── voice/              # SpeechBridge.kt
+├── fastlane/metadata/android/en-US/ # Play Store title, descriptions, & changelog
+├── docs/
+│   ├── STRUCTURE.md                # Module layout notes
+│   └── PLAY_STORE_RELEASE.md       # Step-by-step Play Store publishing guide
+└── __tests__/                      # Unit & component tests
+```
 
 ---
 
-## 13. Phase mapping
+## Architecture & Layer Rules
 
-| Phase (README) | Architecture deliverables |
+Dependencies point inward:
+
+`Screens / Components` → `Store (Zustand)` → `Services` → `Domain (pure TS)` ← `Database / Platform Adapters`
+
+- `src/domain/` has zero React, Android, or database imports.
+- `src/screens/` and `src/components/` do not import directly from `src/database/`, `src/platform/`, or `src/services/`.
+- Native Android alarms (`AlarmManager` + `BootReceiver`) operate independently of the JS process.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** `>= 22.11.0` and **pnpm**
+- **Android Studio / Android SDK** (for Android builds)
+- **JDK 17+**
+
+### Install Dependencies
+
+```bash
+pnpm install
+```
+
+### Run on Web (Vite)
+
+```bash
+pnpm web
+```
+
+### Run on Android
+
+```bash
+pnpm android
+```
+
+### Run on iOS
+
+```bash
+pnpm ios
+```
+
+---
+
+## Scripts, Tests & Verification
+
+| Command | Description |
 |---|---|
-| 0 Foundation | Folder layout, lint boundary rules, CI, container skeleton |
-| 1 Profile and DB | Migrations 0001, repositories, domain units and conversions |
-| 2 Tracking | `services/hydration`, dashboard store slice, local-day logic |
-| 3 Native reminders | Kotlin alarm module, AlarmPort adapter, boot/time receivers, reconcile service, ADR-005/006 resolved |
-| 4 Voice | SpeechPort, TTS adapter, silent-mode and overlap handling |
-| 5 Identity and AI | IdentityPort, AiProvider, consent screen, AiContext allowlist |
-| 6 Quality | Migration tests, device test matrix, privacy and deletion flows, release signing |
+| `pnpm test` | Run Jest unit & component tests (`__tests__/`) |
+| `pnpm typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
+| `pnpm lint` | Run ESLint across the codebase |
+| `pnpm web:build` | Build production web bundle into `dist/` |
+| `pnpm windows:build` | Build standalone Windows `windows/build/AquaFlow.exe` |
+| `pnpm start` | Start Metro bundler |
+
+---
+
+## Google Play Store Publishing
+
+All required release configuration, privacy documentation, store listing metadata, and icon assets are included in this repository. See [docs/PLAY_STORE_RELEASE.md](docs/PLAY_STORE_RELEASE.md) for the full step-by-step checklist, including:
+
+1. Creating your upload keystore (`keytool`) and `android/keystore.properties` (from `android/keystore.properties.example`).
+2. Building the signed Android App Bundle:
+   ```bash
+   cd android
+   ./gradlew clean bundleRelease
+   ```
+   Output: `android/app/build/outputs/bundle/release/app-release.aab`
+3. Hosting [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and completing Play Console App Content, Data Safety, Exact Alarm declaration, and Store Listing using `fastlane/metadata/android/en-US/` and `assets/play-store-icon-512.png`.

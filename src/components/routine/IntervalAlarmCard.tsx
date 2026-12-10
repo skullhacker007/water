@@ -5,7 +5,6 @@ import { useAppStore } from '@store';
 import { useTheme } from '@ui/theme';
 
 const INTERVAL_PRESETS = [
-  { seconds: 10, label: '10s Test' },
   { seconds: 15 * 60, label: '15m' },
   { seconds: 30 * 60, label: '30m' },
   { seconds: 45 * 60, label: '45m' },
@@ -144,7 +143,7 @@ export const IntervalAlarmCard: React.FC = () => {
         <Button
           label="Test Alarm Now"
           variant="secondary"
-          onPress={triggerAlarmNow}
+          onPress={() => triggerAlarmNow('hydration')}
           testID="test-interval-alarm"
         />
       </View>

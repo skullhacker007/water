@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@ui/theme';
+import { formatLiters } from '@utils';
 
 export interface GlassCounterProps {
   consumedGlasses: number;
@@ -36,7 +37,7 @@ export const GlassCounter: React.FC<GlassCounterProps> = ({
           fontSize: theme.typography.size.sm,
           marginTop: theme.spacing.xxs,
         }}>
-        {totalMl} ml of {goalMl} ml goal
+        {totalMl} ml of {formatLiters(goalMl)} goal
       </Text>
     </View>
   );

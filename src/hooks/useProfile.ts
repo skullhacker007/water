@@ -1,13 +1,15 @@
 import { useCallback } from 'react';
 import { useContainer } from '@app/container';
 import { saveProfile, type SaveProfileInput } from '@services/profile';
+import { syncAutoCycleReminders } from '@services/reminders';
 import { useAppStore } from '@store';
 
 export function useProfile() {
-  const { profileRepo } = useContainer();
+  const { profileRepo, reminderRepo, settingsRepo, alarmPort } = useContainer();
   const profile = useAppStore(s => s.profile);
   const hasCompletedOnboarding = useAppStore(s => s.hasCompletedOnboarding);
   const setProfile = useAppStore(s => s.setProfile);
+  const setReminders = useAppStore(s => s.setReminders);
   const setHasCompletedOnboarding = useAppStore(
     s => s.setHasCompletedOnboarding,
   );
@@ -24,10 +26,26 @@ export function useProfile() {
       const saved = await saveProfile(profileRepo, input);
       setProfile(saved);
       setHasCompletedOnboarding(true);
-      showToast('Profile saved', 'success');
+      const syncedReminders = await syncAutoCycleReminders({
+        reminderRepo,
+        settingsRepo,
+        profileRepo,
+        alarmPort,
+      });
+      setReminders(syncedReminders);
+      showToast('Profile & schedule synced', 'success');
       return saved;
     },
-    [profileRepo, setProfile, setHasCompletedOnboarding, showToast],
+    [
+      profileRepo,
+      reminderRepo,
+      settingsRepo,
+      alarmPort,
+      setProfile,
+      setReminders,
+      setHasCompletedOnboarding,
+      showToast,
+    ],
   );
 
   return {

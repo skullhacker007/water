@@ -29,6 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
           accessibilityRole="header"
           style={{
             color: theme.colors.textPrimary,
+            fontFamily: theme.typography.fontFamily.bold,
             fontSize: 28,
             fontWeight: theme.typography.weight.bold,
             letterSpacing: -0.5,
