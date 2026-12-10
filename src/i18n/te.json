@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "Water",
+    "offlineNotice": "TODO(te): Offline mode: all core tracking and reminders work without internet."
+  },
+  "dashboard": {
+    "title": "TODO(te): Today",
+    "subtitle": "TODO(te): Hydration & Routine",
+    "emptyTitle": "TODO(te): No water logged yet",
+    "emptyBody": "TODO(te): Tap below to log your first glass of water today.",
+    "goalReached": "TODO(te): Daily goal reached",
+    "addGlass": "TODO(te): Log Glass",
+    "undo": "TODO(te): Undo Last"
+  },
+  "water": {
+    "title": "TODO(te): Water Tracker",
+    "history": "TODO(te): Today's Intake"
+  },
+  "routine": {
+    "title": "TODO(te): Routine",
+    "addReminder": "TODO(te): Add Reminder"
+  },
+  "settings": {
+    "title": "TODO(te): Settings",
+    "signIn": "TODO(te): Google Sign-In (Optional)"
+  },
+  "onboarding": {
+    "title": "TODO(te): Welcome to Water",
+    "getStarted": "TODO(te): Save & Continue"
+  }
+}

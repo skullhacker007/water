@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "Water",
+    "offlineNotice": "Offline mode: all core tracking and reminders work without internet."
+  },
+  "dashboard": {
+    "title": "Today",
+    "subtitle": "Hydration & Routine",
+    "emptyTitle": "No water logged yet",
+    "emptyBody": "Tap below to log your first glass of water today.",
+    "goalReached": "Daily goal reached",
+    "addGlass": "Log Glass",
+    "undo": "Undo Last"
+  },
+  "water": {
+    "title": "Water Tracker",
+    "history": "Today's Intake"
+  },
+  "routine": {
+    "title": "Routine",
+    "addReminder": "Add Reminder"
+  },
+  "settings": {
+    "title": "Settings",
+    "signIn": "Google Sign-In (Optional)"
+  },
+  "onboarding": {
+    "title": "Welcome to Water",
+    "getStarted": "Save & Continue"
+  }
+}
