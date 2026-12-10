@@ -18,6 +18,11 @@ export interface AppState {
   hasCompletedOnboarding: boolean;
   // Reminders view state
   reminders: Reminder[];
+  // Interval water alarm state
+  intervalAlarmEnabled: boolean;
+  intervalSeconds: number;
+  nextAlarmAt: number | null;
+  alarmRinging: boolean;
   // Auth session state
   authUser: IdentityUser | null;
   authLoading: boolean;
@@ -33,6 +38,10 @@ export interface AppState {
   setSettings: (settings: AppSettings) => void;
   setHasCompletedOnboarding: (done: boolean) => void;
   setReminders: (reminders: Reminder[]) => void;
+  startIntervalAlarm: (seconds?: number) => void;
+  stopIntervalAlarm: () => void;
+  triggerAlarmNow: () => void;
+  dismissAlarm: (reschedule?: boolean) => void;
   setAuthUser: (user: IdentityUser | null) => void;
   setAuthLoading: (loading: boolean) => void;
   setAuthPromptDismissed: (dismissed: boolean) => void;
@@ -63,6 +72,10 @@ export const useAppStore = create<AppState>(set => ({
   settings: INITIAL_SETTINGS,
   hasCompletedOnboarding: false,
   reminders: [],
+  intervalAlarmEnabled: false,
+  intervalSeconds: 1800,
+  nextAlarmAt: null,
+  alarmRinging: false,
   authUser: null,
   authLoading: false,
   authPromptDismissed: false,
@@ -77,6 +90,31 @@ export const useAppStore = create<AppState>(set => ({
   setHasCompletedOnboarding: hasCompletedOnboarding =>
     set({ hasCompletedOnboarding }),
   setReminders: reminders => set({ reminders }),
+  startIntervalAlarm: seconds =>
+    set(state => {
+      const sec = seconds ?? state.intervalSeconds;
+      return {
+        intervalAlarmEnabled: true,
+        intervalSeconds: sec,
+        nextAlarmAt: Date.now() + sec * 1000,
+        alarmRinging: false,
+      };
+    }),
+  stopIntervalAlarm: () =>
+    set({
+      intervalAlarmEnabled: false,
+      nextAlarmAt: null,
+      alarmRinging: false,
+    }),
+  triggerAlarmNow: () => set({ alarmRinging: true }),
+  dismissAlarm: (reschedule = true) =>
+    set(state => ({
+      alarmRinging: false,
+      nextAlarmAt:
+        reschedule && state.intervalAlarmEnabled
+          ? Date.now() + state.intervalSeconds * 1000
+          : null,
+    })),
   setAuthUser: authUser => set({ authUser }),
   setAuthLoading: authLoading => set({ authLoading }),
   setAuthPromptDismissed: authPromptDismissed => set({ authPromptDismissed }),
@@ -93,6 +131,10 @@ export const useAppStore = create<AppState>(set => ({
       settings: INITIAL_SETTINGS,
       hasCompletedOnboarding: false,
       reminders: [],
+      intervalAlarmEnabled: false,
+      intervalSeconds: 1800,
+      nextAlarmAt: null,
+      alarmRinging: false,
       authUser: null,
       authPromptDismissed: false,
       error: null,

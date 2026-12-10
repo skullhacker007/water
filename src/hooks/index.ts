@@ -5,3 +5,4 @@ export * from './useProfile';
 export * from './useAuth';
 export * from './useAppState';
 export * from './useDebouncedValue';
+export * from './useCurrentTime';

@@ -9,6 +9,7 @@ import {
   GlassCounter,
   Header,
   Icon,
+  IntervalAlarmCard,
   ProgressRing,
   ScreenContainer,
 } from '@components';
@@ -17,13 +18,14 @@ import {
   computeGoalGlasses,
   computeProgress,
 } from '@domain/hydration';
-import { useDailyTotal } from '@hooks';
+import { useCurrentTime, useDailyTotal } from '@hooks';
 import { useResponsive } from '@ui/responsive';
 import { useTheme } from '@ui/theme';
 
 export const DashboardScreen: React.FC = () => {
   const theme = useTheme();
   const { ringSize, isCompact } = useResponsive();
+  const { timeLabel, dateLabel } = useCurrentTime();
   const {
     todayTotalMl,
     todayEntries,
@@ -51,12 +53,80 @@ export const DashboardScreen: React.FC = () => {
           title="Today"
           subtitle="Hydration & Routine"
           rightSlot={
-            <Badge
-              label={isGoalReached ? 'Goal Reached' : 'On Track'}
-              tone={isGoalReached ? 'success' : 'primary'}
-            />
+            isGoalReached ? (
+              <Badge label="Goal Reached" tone="success" />
+            ) : undefined
           }
         />
+      </FadeInView>
+
+      <FadeInView delay={55}>
+        <View
+          style={[
+            styles.clockBanner,
+            {
+              backgroundColor: theme.colors.surfaceMuted,
+              borderColor: theme.colors.primarySoft,
+              marginBottom: theme.spacing.md,
+            },
+          ]}>
+          <View style={styles.clockLeft}>
+            <View
+              style={[
+                styles.clockIcon,
+                { backgroundColor: theme.colors.surface },
+              ]}>
+              <Icon
+                name="routine"
+                size={18}
+                color={theme.colors.primary}
+                focused
+              />
+            </View>
+            <View>
+              <Text
+                style={{
+                  color: theme.colors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: theme.typography.weight.bold,
+                  letterSpacing: 0.6,
+                }}>
+                DATE
+              </Text>
+              <Text
+                style={{
+                  color: theme.colors.textPrimary,
+                  fontSize: 15,
+                  fontWeight: theme.typography.weight.bold,
+                  marginTop: 1,
+                }}>
+                {dateLabel}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.clockRight}>
+            <Text
+              style={{
+                color: theme.colors.textSecondary,
+                fontSize: 11,
+                fontWeight: theme.typography.weight.bold,
+                letterSpacing: 0.6,
+                textAlign: 'right',
+              }}>
+              TIME
+            </Text>
+            <Text
+              style={{
+                color: theme.colors.primary,
+                fontSize: 16,
+                fontWeight: theme.typography.weight.bold,
+                marginTop: 1,
+              }}>
+              {timeLabel}
+            </Text>
+          </View>
+        </View>
       </FadeInView>
 
       <FadeInView delay={90}>
@@ -81,7 +151,7 @@ export const DashboardScreen: React.FC = () => {
               { marginTop: theme.spacing.lg, gap: theme.spacing.sm },
             ]}>
             <Button
-              label={`+1 Glass (${glassSizeMl} ml)`}
+              label={`Log 1 Glass (${glassSizeMl} ml)`}
               leftIcon={
                 <Icon name="plus" size={16} color={theme.colors.textInverse} />
               }
@@ -154,6 +224,10 @@ export const DashboardScreen: React.FC = () => {
         </View>
       </FadeInView>
 
+      <FadeInView delay={190}>
+        <IntervalAlarmCard />
+      </FadeInView>
+
       {todayEntries.length === 0 ? (
         <FadeInView delay={220}>
           <EmptyState
@@ -202,5 +276,29 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     marginTop: 4,
+  },
+  clockBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  clockLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  clockRight: {
+    alignItems: 'flex-end',
+  },
+  clockIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

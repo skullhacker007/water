@@ -149,9 +149,10 @@ export const WaterTrackerScreen: React.FC = () => {
               <IntakeHistoryItem
                 key={entry.id}
                 amountMl={entry.amountMl}
-                timeLabel={new Date(entry.recordedAt).toLocaleTimeString([], {
+                timeLabel={new Date(entry.recordedAt).toLocaleTimeString('en-US', {
                   hour: '2-digit',
                   minute: '2-digit',
+                  hour12: true,
                 })}
               />
             ))}

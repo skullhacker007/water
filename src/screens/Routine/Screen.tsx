@@ -7,6 +7,7 @@ import {
   FadeInView,
   Header,
   Icon,
+  IntervalAlarmCard,
   ReminderRow,
   ScreenContainer,
   TextField,
@@ -55,6 +56,10 @@ export const RoutineScreen: React.FC = () => {
           title="Routine"
           subtitle="Daily hydration & sleep reminders"
         />
+      </FadeInView>
+
+      <FadeInView delay={55}>
+        <IntervalAlarmCard />
       </FadeInView>
 
       <FadeInView delay={80}>

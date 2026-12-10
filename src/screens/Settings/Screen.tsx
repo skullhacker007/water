@@ -1,8 +1,7 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Badge,
-  Button,
   Card,
   FadeInView,
   Header,
@@ -10,102 +9,137 @@ import {
   ScreenContainer,
   Switch,
 } from '@components';
-import { useAuth, useSettings } from '@hooks';
+import { useProfile, useSettings } from '@hooks';
 import { useTheme } from '@ui/theme';
+import { formatTime12h } from '@utils';
 
-export interface SettingsScreenProps {
-  onOpenSignIn?: () => void;
-}
+const GLASS_SIZE_OPTIONS = [150, 250, 300, 350, 500];
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({
-  onOpenSignIn,
-}) => {
+export const SettingsScreen: React.FC = () => {
   const theme = useTheme();
   const { settings, refresh, updateSettings } = useSettings();
-  const { user, isSignedIn, signOut } = useAuth();
+  const { profile } = useProfile();
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  const displayName = user?.displayName ?? user?.userId ?? 'Guest User';
-  const initials = displayName
-    .split(' ')
-    .map((part: string) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const dailyGoalMl = settings.dailyWaterGoalMl ?? 2500;
 
   return (
     <ScreenContainer>
       <FadeInView delay={20}>
-        <Header title="Settings" subtitle="Account & notification preferences" />
+        <Header title="Settings" subtitle="Hydration goals & preferences" />
       </FadeInView>
 
       <FadeInView delay={80}>
         <Card style={{ marginBottom: theme.spacing.lg }}>
-          <View style={styles.accountRow}>
-            <View
-              style={[
-                styles.avatar,
-                {
-                  backgroundColor: isSignedIn
-                    ? theme.colors.primary
-                    : theme.colors.primarySoft,
-                },
-              ]}>
-              {isSignedIn ? (
-                <Text
-                  style={{
-                    color: theme.colors.textInverse,
-                    fontSize: theme.typography.size.lg,
-                    fontWeight: theme.typography.weight.bold,
-                  }}>
-                  {initials}
-                </Text>
-              ) : (
-                <Icon name="user" size={22} color={theme.colors.primary} focused />
-              )}
-            </View>
-            <View style={styles.accountInfo}>
-              <View style={styles.nameRow}>
+          <View style={styles.goalHeader}>
+            <View style={styles.goalTitleRow}>
+              <View
+                style={[
+                  styles.iconBox,
+                  { backgroundColor: theme.colors.primarySoft },
+                ]}>
+                <Icon
+                  name="water"
+                  size={20}
+                  color={theme.colors.primary}
+                  focused
+                />
+              </View>
+              <View>
                 <Text
                   style={{
                     color: theme.colors.textPrimary,
                     fontSize: theme.typography.size.md,
                     fontWeight: theme.typography.weight.bold,
                   }}>
-                  {isSignedIn ? displayName : 'Local Offline Mode'}
+                  Hydration Setup
                 </Text>
-                <Badge
-                  label={isSignedIn ? 'Signed In' : 'Guest'}
-                  tone={isSignedIn ? 'primary' : 'neutral'}
-                />
+                <Text
+                  style={{
+                    color: theme.colors.textSecondary,
+                    fontSize: theme.typography.size.xs,
+                    marginTop: 2,
+                  }}>
+                  Daily goal: {dailyGoalMl} ml
+                </Text>
               </View>
+            </View>
+            <Badge label={`${settings.glassSizeMl} ml glass`} tone="primary" />
+          </View>
+
+          <Text
+            style={{
+              color: theme.colors.textPrimary,
+              fontSize: theme.typography.size.sm,
+              fontWeight: theme.typography.weight.semibold,
+              marginBottom: theme.spacing.xs,
+            }}>
+            Default Glass Size
+          </Text>
+          <View style={styles.pillRow}>
+            {GLASS_SIZE_OPTIONS.map(size => {
+              const active = settings.glassSizeMl === size;
+              return (
+                <Pressable
+                  key={size}
+                  onPress={() => updateSettings({ glassSizeMl: size })}
+                  style={[
+                    styles.sizePill,
+                    {
+                      backgroundColor: active
+                        ? theme.colors.primary
+                        : theme.colors.surfaceMuted,
+                      borderColor: active
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                    },
+                  ]}>
+                  <Text
+                    style={{
+                      color: active
+                        ? theme.colors.textInverse
+                        : theme.colors.textPrimary,
+                      fontSize: theme.typography.size.xs,
+                      fontWeight: theme.typography.weight.semibold,
+                    }}>
+                    {size} ml
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {profile ? (
+            <View
+              style={[
+                styles.scheduleBox,
+                {
+                  backgroundColor: theme.colors.surfaceMuted,
+                  borderColor: theme.colors.primarySoft,
+                },
+              ]}>
               <Text
                 style={{
                   color: theme.colors.textSecondary,
                   fontSize: theme.typography.size.xs,
-                  marginTop: 4,
+                  fontWeight: theme.typography.weight.semibold,
                 }}>
-                {isSignedIn
-                  ? user?.userId.replace(/^local:/, '') ?? 'Authenticated session active'
-                  : 'Sign in to personalize your profile across sessions.'}
+                Active Hours
+              </Text>
+              <Text
+                style={{
+                  color: theme.colors.textPrimary,
+                  fontSize: theme.typography.size.sm,
+                  fontWeight: theme.typography.weight.bold,
+                  marginTop: 2,
+                }}>
+                {formatTime12h(profile.wakeTime)} – {formatTime12h(profile.bedTime)}
               </Text>
             </View>
-          </View>
-
-          <View style={{ marginTop: theme.spacing.md }}>
-            {isSignedIn ? (
-              <Button label="Sign Out" variant="ghost" onPress={signOut} />
-            ) : onOpenSignIn ? (
-              <Button
-                label="Sign In / Create Account"
-                variant="primary"
-                onPress={onOpenSignIn}
-              />
-            ) : null}
-          </View>
+          ) : null}
         </Card>
       </FadeInView>
 
@@ -117,7 +151,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             fontWeight: theme.typography.weight.bold,
             marginBottom: theme.spacing.sm,
           }}>
-          Notifications & Alerts
+          Notifications &amp; Alerts
         </Text>
 
         <Card>
@@ -159,26 +193,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
-  accountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-  },
-  accountInfo: {
-    flex: 1,
-  },
-  nameRow: {
+  goalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  goalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    paddingRight: 8,
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
+  },
+  sizePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  scheduleBox: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
   },
   divider: {
     height: 1,

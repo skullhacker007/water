@@ -43,9 +43,7 @@ const TabBarIcon: React.FC<{
   );
 };
 
-export const MainTabs: React.FC<{ onOpenSignIn?: () => void }> = ({
-  onOpenSignIn,
-}) => {
+export const MainTabs: React.FC = () => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? 20 : 10);
@@ -57,6 +55,7 @@ export const MainTabs: React.FC<{ onOpenSignIn?: () => void }> = ({
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarShowLabel: true,
+        tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -106,9 +105,11 @@ export const MainTabs: React.FC<{ onOpenSignIn?: () => void }> = ({
         component={RoutineScreen}
         options={{ title: 'Routine' }}
       />
-      <Tab.Screen name={ROUTES.SETTINGS} options={{ title: 'Settings' }}>
-        {() => <SettingsScreen onOpenSignIn={onOpenSignIn} />}
-      </Tab.Screen>
+      <Tab.Screen
+        name={ROUTES.SETTINGS}
+        component={SettingsScreen}
+        options={{ title: 'Settings' }}
+      />
     </Tab.Navigator>
   );
 };

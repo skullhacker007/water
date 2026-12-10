@@ -9,7 +9,7 @@ import {
   TextField,
   TimePickerField,
 } from '@components';
-import { useProfile } from '@hooks';
+import { useProfile, useSettings } from '@hooks';
 import { useTheme } from '@ui/theme';
 
 export interface OnboardingScreenProps {
@@ -21,6 +21,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 }) => {
   const theme = useTheme();
   const { updateProfile } = useProfile();
+  const { updateSettings } = useSettings();
 
   const [wakeTime, setWakeTime] = useState('09:00');
   const [bedTime, setBedTime] = useState('22:00');
@@ -50,6 +51,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
         bedTime,
         preferredLanguage: 'en',
       });
+      await updateSettings({ dailyWaterGoalMl: estimatedGoalMl });
       onComplete?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid profile values.');
@@ -62,21 +64,17 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
     <ScreenContainer>
       <FadeInView delay={30}>
         <View style={styles.hero}>
-          <View
-            style={[
-              styles.badgeIcon,
-              { backgroundColor: theme.colors.primarySoft },
-            ]}>
-            <Icon name="water" size={28} color={theme.colors.primary} focused />
+          <View style={styles.eyebrowRow}>
+            <View
+              style={[
+                styles.eyebrowDot,
+                { backgroundColor: theme.colors.primary },
+              ]}
+            />
+            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>
+              DAILY HYDRATION SETUP
+            </Text>
           </View>
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: theme.colors.textPrimary }]}>
-            Welcome to Water
-          </Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
-            Personalize your daily hydration schedule in seconds.
-          </Text>
         </View>
       </FadeInView>
 
@@ -85,37 +83,50 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
           style={[
             styles.goalBanner,
             {
-              backgroundColor: theme.colors.primarySoft,
-              borderColor: theme.colors.primary,
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+              borderLeftColor: theme.colors.primary,
             },
           ]}>
-          <View>
-            <Text
-              style={{
-                color: theme.colors.primaryText,
-                fontSize: theme.typography.size.xs,
-                fontWeight: theme.typography.weight.semibold,
-              }}>
-              ESTIMATED DAILY GOAL
-            </Text>
-            <Text
-              style={{
-                color: theme.colors.primary,
-                fontSize: 24,
-                fontWeight: theme.typography.weight.bold,
-                marginTop: 2,
-              }}>
-              {estimatedGoalMl} ml / day
-            </Text>
+          <View style={styles.goalLeft}>
+            <Icon name="water" size={22} color={theme.colors.primary} focused />
+            <View>
+              <Text
+                style={{
+                  color: theme.colors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: theme.typography.weight.bold,
+                  letterSpacing: 0.6,
+                }}>
+                RECOMMENDED DAILY GOAL
+              </Text>
+              <Text
+                style={{
+                  color: theme.colors.textPrimary,
+                  fontSize: 22,
+                  fontWeight: theme.typography.weight.bold,
+                  marginTop: 2,
+                }}>
+                {estimatedGoalMl} ml{' '}
+                <Text
+                  style={{
+                    color: theme.colors.primary,
+                    fontSize: 15,
+                    fontWeight: theme.typography.weight.semibold,
+                  }}>
+                  / day
+                </Text>
+              </Text>
+            </View>
           </View>
           <View
             style={[
               styles.glassPill,
-              { backgroundColor: theme.colors.surface },
+              { backgroundColor: theme.colors.primarySoft },
             ]}>
             <Text
               style={{
-                color: theme.colors.textPrimary,
+                color: theme.colors.primary,
                 fontSize: theme.typography.size.xs,
                 fontWeight: theme.typography.weight.bold,
               }}>
@@ -142,7 +153,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
             value={weightKgText}
             onChangeText={setWeightKgText}
             keyboardType="numeric"
-            helperText="Used to tailor your starting daily hydration goal."
+            helperText="Used to estimate your starting daily hydration goal."
             errorText={error}
           />
           <View style={{ marginTop: theme.spacing.sm }}>
@@ -160,27 +171,32 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
 export const styles = StyleSheet.create({
   hero: {
-    alignItems: 'center',
     marginTop: 8,
     marginBottom: 20,
   },
-  badgeIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 20,
+  eyebrowRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
+    gap: 8,
+    marginBottom: 8,
+  },
+  eyebrowDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
   },
   title: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '800',
-    letterSpacing: -0.6,
-    textAlign: 'center',
+    letterSpacing: -0.7,
   },
   subtitle: {
     fontSize: 14,
-    textAlign: 'center',
     marginTop: 6,
     lineHeight: 20,
   },
@@ -189,9 +205,15 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
+    borderLeftWidth: 4,
     marginBottom: 16,
+  },
+  goalLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   glassPill: {
     paddingHorizontal: 12,

@@ -16,7 +16,7 @@ export interface AppRootProps {
 
 export const AppRoot: React.FC<AppRootProps> = ({
   container: injected,
-  splashDurationMs = 1400,
+  splashDurationMs = 3000,
 }) => {
   const container = useMemo(() => injected ?? createContainer(), [injected]);
   const [ready, setReady] = useState(false);

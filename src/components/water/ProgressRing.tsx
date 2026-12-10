@@ -42,12 +42,12 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
 
   const firstHalfRotate = animProgress.interpolate({
     inputRange: [0, 0.5, 1],
-    outputRange: ['0deg', '180deg', '180deg'],
+    outputRange: ['-135deg', '45deg', '45deg'],
   });
 
   const secondHalfRotate = animProgress.interpolate({
     inputRange: [0, 0.5, 1],
-    outputRange: ['0deg', '0deg', '180deg'],
+    outputRange: ['-135deg', '-135deg', '45deg'],
   });
 
   const secondHalfOpacity = animProgress.interpolate({
@@ -84,7 +84,10 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
               height: size,
               borderRadius: halfSize,
               borderWidth: strokeWidth,
-              borderColor: theme.colors.primary,
+              borderTopColor: theme.colors.primary,
+              borderRightColor: theme.colors.primary,
+              borderBottomColor: 'transparent',
+              borderLeftColor: 'transparent',
               left: -halfSize,
               transform: [{ rotate: firstHalfRotate }],
             },
@@ -108,7 +111,10 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
               height: size,
               borderRadius: halfSize,
               borderWidth: strokeWidth,
-              borderColor: theme.colors.primary,
+              borderBottomColor: theme.colors.primary,
+              borderLeftColor: theme.colors.primary,
+              borderTopColor: 'transparent',
+              borderRightColor: 'transparent',
               transform: [{ rotate: secondHalfRotate }],
             },
           ]}

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Switch as RNSwitch, Text, View } from 'react-native';
 import { Badge, Icon } from '@components/common';
 import { useTheme } from '@ui/theme';
+import { formatTime12h } from '@utils';
 
 export interface ReminderRowProps {
   title: string;
@@ -53,7 +54,7 @@ export const ReminderRow: React.FC<ReminderRowProps> = ({
               fontSize: theme.typography.size.md,
               fontWeight: theme.typography.weight.bold,
             }}>
-            {timeLabel}
+            {formatTime12h(timeLabel)}
           </Text>
           <Badge label={typeLabel} tone={enabled ? 'primary' : 'neutral'} />
         </View>
@@ -67,7 +68,7 @@ export const ReminderRow: React.FC<ReminderRowProps> = ({
         </Text>
       </View>
       <RNSwitch
-        accessibilityLabel={`Toggle ${title} at ${timeLabel}`}
+        accessibilityLabel={`Toggle ${title} at ${formatTime12h(timeLabel)}`}
         value={enabled}
         onValueChange={onToggle}
         trackColor={{
