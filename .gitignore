@@ -32,7 +32,10 @@ local.properties
 *.hprof
 .cxx/
 *.keystore
-!debug.keystore
+*.jks
+android/app/debug.keystore
+.env
+.env.*
 .kotlin/
 
 # node.js
