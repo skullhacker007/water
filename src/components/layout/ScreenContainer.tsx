@@ -22,10 +22,10 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
       ]}>
       {scrollable ? (
         <ScrollView
-          contentContainerStyle={{
-            padding: theme.spacing.lg,
-            flexGrow: 1,
-          }}>
+          contentContainerStyle={[
+            styles.scrollContent,
+            { padding: theme.spacing.lg },
+          ]}>
           {children}
         </ScrollView>
       ) : (
@@ -43,5 +43,8 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
 });

@@ -36,12 +36,14 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
         {title}
       </Text>
       <Text
-        style={{
-          color: theme.colors.textPrimary,
-          fontSize: theme.typography.size.sm,
-          marginTop: theme.spacing.xs,
-          textAlign: 'center',
-        }}>
+        style={[
+          styles.centered,
+          {
+            color: theme.colors.textPrimary,
+            fontSize: theme.typography.size.sm,
+            marginTop: theme.spacing.xs,
+          },
+        ]}>
         {message}
       </Text>
       {onRetry ? (
@@ -60,5 +62,8 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  centered: {
+    textAlign: 'center',
   },
 });

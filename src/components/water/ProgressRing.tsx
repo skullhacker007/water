@@ -67,18 +67,19 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
         <View
           style={[
             styles.halfContainer,
-            { width: halfSize, height: size, left: 0 },
+            styles.leftZero,
+            { width: halfSize, height: size },
           ]}>
           <View
             style={[
               styles.halfCircle,
+              styles.leftZero,
               {
                 width: size,
                 height: size,
                 borderRadius: halfSize,
                 borderWidth: strokeWidth,
                 borderColor: theme.colors.primary,
-                left: 0,
                 transform: [{ rotate: `${secondHalfDeg}deg` }],
               },
             ]}
@@ -124,6 +125,9 @@ const styles = StyleSheet.create({
   halfCircle: {
     position: 'absolute',
     top: 0,
+  },
+  leftZero: {
+    left: 0,
   },
   inner: {
     alignItems: 'center',

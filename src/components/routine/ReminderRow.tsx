@@ -26,7 +26,6 @@ export const ReminderRow: React.FC<ReminderRowProps> = ({
         styles.row,
         {
           paddingVertical: theme.spacing.md,
-          borderBottomWidth: 1,
           borderBottomColor: theme.colors.border,
         },
       ]}>
@@ -70,6 +69,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderBottomWidth: 1,
   },
   info: {
     flex: 1,

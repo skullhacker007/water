@@ -21,7 +21,6 @@ export const IntakeHistoryItem: React.FC<IntakeHistoryItemProps> = ({
         styles.row,
         {
           paddingVertical: theme.spacing.sm,
-          borderBottomWidth: 1,
           borderBottomColor: theme.colors.border,
         },
       ]}>
@@ -49,5 +48,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderBottomWidth: 1,
   },
 });

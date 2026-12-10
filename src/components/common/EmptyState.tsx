@@ -29,22 +29,26 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         },
       ]}>
       <Text
-        style={{
-          color: theme.colors.textPrimary,
-          fontSize: theme.typography.size.md,
-          fontWeight: theme.typography.weight.semibold,
-          textAlign: 'center',
-        }}>
+        style={[
+          styles.centered,
+          {
+            color: theme.colors.textPrimary,
+            fontSize: theme.typography.size.md,
+            fontWeight: theme.typography.weight.semibold,
+          },
+        ]}>
         {title}
       </Text>
       {description ? (
         <Text
-          style={{
-            color: theme.colors.textSecondary,
-            fontSize: theme.typography.size.sm,
-            textAlign: 'center',
-            marginTop: theme.spacing.xs,
-          }}>
+          style={[
+            styles.centered,
+            {
+              color: theme.colors.textSecondary,
+              fontSize: theme.typography.size.sm,
+              marginTop: theme.spacing.xs,
+            },
+          ]}>
           {description}
         </Text>
       ) : null}
@@ -63,5 +67,8 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  centered: {
+    textAlign: 'center',
   },
 });

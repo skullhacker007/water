@@ -22,7 +22,6 @@ export const Header: React.FC<HeaderProps> = ({
         {
           paddingBottom: theme.spacing.md,
           marginBottom: theme.spacing.md,
-          borderBottomWidth: 1,
           borderBottomColor: theme.colors.border,
         },
       ]}>
@@ -57,6 +56,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderBottomWidth: 1,
   },
   titleCol: {
     flex: 1,

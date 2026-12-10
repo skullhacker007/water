@@ -175,7 +175,7 @@ export async function snoozeReminder(
   });
 
   // Deterministic snooze alarm id
-  const snoozeAlarmId = Math.abs(Math.floor(snoozeUntilEpochMs / 1000)) & 0x7fffffff;
+  const snoozeAlarmId = Math.abs(Math.floor(snoozeUntilEpochMs / 1000)) % 0x7fffffff;
   await alarmPort.schedule({
     id: snoozeAlarmId,
     fireAtEpochMs: snoozeUntilEpochMs,

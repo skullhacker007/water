@@ -198,12 +198,14 @@ export function deterministicRequestCode(
   fireAtEpochMs: number,
 ): number {
   const key = `${reminderId}:${fireAtEpochMs}`;
+  /* eslint-disable no-bitwise */
   let hash = 0x811c9dc5;
   for (let i = 0; i < key.length; i++) {
     hash ^= key.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193);
   }
   return (hash >>> 0) & 0x7fffffff;
+  /* eslint-enable no-bitwise */
 }
 
 /**
