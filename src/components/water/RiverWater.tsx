@@ -7,6 +7,8 @@ import { useTheme } from '@ui/theme';
 export interface RiverWaterProps {
   /** Minimum height of the river area when visible on mid and large screens. */
   minHeight?: number;
+  /** Stretch to fill remaining vertical space without causing scroll. */
+  fillRemaining?: boolean;
 }
 
 type FishSpecies = 'clownfish' | 'tang' | 'koi' | 'angelfish';
@@ -305,7 +307,7 @@ const SwimmingFish: React.FC<SwimmingFishProps> = React.memo(
  * and 4 distinct fish species — identical across Web, .exe, and Android APK.
  */
 export const RiverWater: React.FC<RiverWaterProps> = React.memo(
-  ({ minHeight = 148 }) => {
+  ({ minHeight = 120, fillRemaining = false }) => {
     const { width, height, isTablet } = useResponsive();
     const theme = useTheme();
     const isDark = theme.mode === 'dark';
@@ -427,7 +429,12 @@ export const RiverWater: React.FC<RiverWaterProps> = React.memo(
       <View
         testID="river-water-footer"
         pointerEvents="none"
-        style={[styles.root, { height: targetHeight }]}>
+        style={[
+          styles.root,
+          fillRemaining
+            ? [styles.rootFill, { minHeight }]
+            : { height: targetHeight },
+        ]}>
         {/* Smooth flowing ocean wave top edge (shared across Web & Android/iOS) */}
         <View style={styles.svgWaveHost}>
           <Animated.View
@@ -606,7 +613,10 @@ const styles = StyleSheet.create({
     width: '100%',
     overflow: 'hidden',
     justifyContent: 'flex-end',
-    marginTop: 10,
+    marginTop: 8,
+  },
+  rootFill: {
+    flex: 1,
   },
   svgWaveHost: {
     width: '100%',

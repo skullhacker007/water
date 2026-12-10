@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
 import {
   startAlarmSound,
+  startWaterFlowSound,
   stopAlarmSound,
+  stopWaterFlowSound,
 } from '@platform/alarms/alarmSound';
 
 export function useAlarmSound() {
@@ -16,5 +18,18 @@ export function useAlarmSound() {
     stopAlarmSound();
   }, []);
 
-  return { startAlarmSound: start, stopAlarmSound: stop };
+  const startFlow = useCallback(() => {
+    startWaterFlowSound();
+  }, []);
+
+  const stopFlow = useCallback(() => {
+    stopWaterFlowSound();
+  }, []);
+
+  return {
+    startAlarmSound: start,
+    stopAlarmSound: stop,
+    startWaterFlowSound: startFlow,
+    stopWaterFlowSound: stopFlow,
+  };
 }

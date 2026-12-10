@@ -1,6 +1,7 @@
-Initial Play Store release of Water (AquaFlow):
-- Personalized daily hydration setup and goal calculation
-- Animated water intake progress ring and quick-log controls
+Initial Play Store release of AquaFlow (v1.0.0) by Dot Phoenix Solutions:
+- Personalized hydration setup and daily goal calculation
+- Synced glass counts across Today, Water Calendar, and Schedule tabs
+- Automatic missed-schedule sync and cycle completion celebration
 - Native Android exact-alarm reminders with boot recovery and voice alerts
-- Responsive layout with animated river & fish illustration on larger screens
-- Light and dark theme support
+- Alert-only Wake-Up and Bedtime routine notifications
+- Animated ocean wave & fish footer and light/dark themes

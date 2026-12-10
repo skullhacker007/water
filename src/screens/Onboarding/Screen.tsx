@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   Button,
   Card,
@@ -10,8 +10,7 @@ import {
   TimePickerField,
 } from '@components';
 import { calculateHydrationTarget } from '@domain/hydration';
-import type { Sex } from '@domain/model';
-import { useProfile, useSettings } from '@hooks';
+import { useAlarmSound, useProfile, useSettings } from '@hooks';
 import { useAppStore } from '@store';
 import { useTheme } from '@ui/theme';
 
@@ -19,30 +18,33 @@ export interface OnboardingScreenProps {
   onComplete?: () => void;
 }
 
-const SEX_OPTIONS: { key: Sex; label: string }[] = [
-  { key: 'male', label: 'Male' },
-  { key: 'female', label: 'Female' },
-  { key: 'other', label: 'Other' },
-];
-
 export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   onComplete,
 }) => {
   const theme = useTheme();
   const { updateProfile } = useProfile();
   const { settings, updateSettings } = useSettings();
+  const { startWaterFlowSound, stopWaterFlowSound } = useAlarmSound();
   const startIntervalAlarm = useAppStore(s => s.startIntervalAlarm);
   const syncHydrationSchedule = useAppStore(s => s.syncHydrationSchedule);
 
   const [wakeTime, setWakeTime] = useState('09:00');
   const [bedTime, setBedTime] = useState('22:00');
   const [ageText, setAgeText] = useState('28');
-  const [sex, setSex] = useState<Sex>('male');
   const [weightKgText, setWeightKgText] = useState('70');
   const [error, setError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
 
   const glassSizeMl = settings.glassSizeMl || 250;
+
+  useEffect(() => {
+    if (settings.soundEnabled) {
+      startWaterFlowSound();
+    }
+    return () => {
+      stopWaterFlowSound();
+    };
+  }, [settings.soundEnabled, startWaterFlowSound, stopWaterFlowSound]);
 
   const estimatedGoalMl = useMemo(() => {
     const parsedWeight = weightKgText.trim() ? Number(weightKgText) : null;
@@ -64,14 +66,20 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
       {
         weightKg: validWeight,
         age: validAge,
-        sex,
+        sex: null,
         wakeTime,
         bedTime,
       },
       glassSizeMl,
     );
     return result.estimatedMl;
-  }, [ageText, bedTime, glassSizeMl, sex, wakeTime, weightKgText]);
+  }, [ageText, bedTime, glassSizeMl, wakeTime, weightKgText]);
+
+  const resumeFlowOnInteraction = () => {
+    if (settings.soundEnabled) {
+      startWaterFlowSound();
+    }
+  };
 
   const handleSave = async () => {
     setError(undefined);
@@ -81,7 +89,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
       const parsedAge = ageText.trim() ? Number(ageText) : null;
       await updateProfile({
         age: parsedAge,
-        sex,
+        sex: null,
         heightCm: null,
         weightKg: parsedWeight,
         wakeTime,
@@ -89,6 +97,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
         preferredLanguage: 'en',
       });
       await updateSettings({ dailyWaterGoalMl: estimatedGoalMl });
+      stopWaterFlowSound();
       syncHydrationSchedule();
       startIntervalAlarm(1800);
       onComplete?.();
@@ -100,7 +109,9 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   };
 
   return (
-    <ScreenContainer bottomVisual={<RiverWater />}>
+    <ScreenContainer
+      scrollable={false}
+      bottomVisual={<RiverWater fillRemaining minHeight={110} />}>
       <FadeInView delay={30}>
         <View style={styles.hero}>
           <View style={styles.eyebrowRow}>
@@ -114,6 +125,13 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
               DAILY HYDRATION SETUP
             </Text>
           </View>
+          <Text
+            style={[
+              styles.heroSub,
+              { color: theme.colors.textSecondary },
+            ]}>
+            Personalize your sleep window and daily water target
+          </Text>
         </View>
       </FadeInView>
 
@@ -122,73 +140,43 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
           <TimePickerField
             label="Wake Time"
             value={wakeTime}
-            onChangeText={setWakeTime}
+            onChangeText={val => {
+              resumeFlowOnInteraction();
+              setWakeTime(val);
+            }}
           />
           <TimePickerField
             label="Bedtime"
             value={bedTime}
-            onChangeText={setBedTime}
+            onChangeText={val => {
+              resumeFlowOnInteraction();
+              setBedTime(val);
+            }}
           />
-
-          <Text
-            style={{
-              color: theme.colors.textPrimary,
-              fontSize: theme.typography.size.sm,
-              fontWeight: theme.typography.weight.semibold,
-              marginBottom: theme.spacing.xs,
-            }}>
-            Sex
-          </Text>
-          <View style={styles.sexRow}>
-            {SEX_OPTIONS.map(option => {
-              const active = sex === option.key;
-              return (
-                <Pressable
-                  key={option.key}
-                  onPress={() => setSex(option.key)}
-                  style={[
-                    styles.sexPill,
-                    {
-                      backgroundColor: active
-                        ? theme.colors.primary
-                        : theme.colors.surfaceMuted,
-                      borderColor: active
-                        ? theme.colors.primary
-                        : theme.colors.border,
-                    },
-                  ]}>
-                  <Text
-                    style={{
-                      color: active
-                        ? theme.colors.textInverse
-                        : theme.colors.textPrimary,
-                      fontSize: theme.typography.size.xs,
-                      fontWeight: theme.typography.weight.semibold,
-                    }}>
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
 
           <TextField
             label="Age (years)"
             value={ageText}
-            onChangeText={setAgeText}
+            onChangeText={val => {
+              resumeFlowOnInteraction();
+              setAgeText(val);
+            }}
             keyboardType="numeric"
             placeholder="28"
           />
 
           <TextField
-            label="Weight (kg, optional)"
+            label="Weight (kg)"
             value={weightKgText}
-            onChangeText={setWeightKgText}
+            onChangeText={val => {
+              resumeFlowOnInteraction();
+              setWeightKgText(val);
+            }}
             keyboardType="numeric"
             errorText={error}
           />
 
-          <View style={{ marginTop: theme.spacing.sm }}>
+          <View style={{ marginTop: theme.spacing.xs }}>
             <Button
               label="Save & Continue"
               onPress={handleSave}
@@ -203,8 +191,8 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
 export const styles = StyleSheet.create({
   hero: {
-    marginTop: 8,
-    marginBottom: 16,
+    marginTop: 4,
+    marginBottom: 12,
   },
   eyebrowRow: {
     flexDirection: 'row',
@@ -221,16 +209,8 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1.2,
   },
-  sexRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  sexPill: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
+  heroSub: {
+    fontSize: 13,
+    marginTop: 4,
   },
 });

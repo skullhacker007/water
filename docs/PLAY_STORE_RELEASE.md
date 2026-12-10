@@ -1,4 +1,4 @@
-# Google Play Store Publishing Guide — Water (AquaFlow)
+# Google Play Store Publishing Guide — AquaFlow (Water & Routine)
 
 This guide covers everything required to package, sign, and publish **AquaFlow** (`com.dotphoenixsolutions.aquaflow`) by **Dot Phoenix Solutions** (`https://www.dotphoenixsolutions.com/`) to the Google Play Store.
 
@@ -15,10 +15,10 @@ This guide covers everything required to package, sign, and publish **AquaFlow**
   - `short_description.txt` — Short description (≤ 80 chars)
   - `full_description.txt` — Full store description
   - `changelogs/1.txt` — Release notes for `versionCode 1`
-- **Privacy Policy:** `PRIVACY_POLICY.md` (host on GitHub Pages / your website and paste the URL into Play Console → App content → Privacy policy)
-- **Release Signing & Minification:**
+- **Privacy Policy:** `PRIVACY_POLICY.md` (hosted at `https://www.dotphoenixsolutions.com/resources/privacy-policy`)
+- **Release Signing & Security:**
   - `android/keystore.properties.example`
-  - `android/app/build.gradle` (configured for `keystore.properties`, `minifyEnabled = true`, `shrinkResources = true`)
+  - `android/app/build.gradle` (configured for `keystore.properties`, `usesCleartextTraffic = "false"` in release, `minifyEnabled = true`, `shrinkResources = true`)
   - `android/app/proguard-rules.pro` (keeps `com.water.*` native bridge, alarm, boot, notification, and voice classes)
 
 ---
@@ -80,7 +80,8 @@ To also build a release APK for direct device sideload testing:
 ## 4. Google Play Console Checklist
 
 1. **Create App:**
-   - App name: `Water — Hydration & Routine`
+   - App name: `AquaFlow — Water & Routine`
+   - Package ID: `com.dotphoenixsolutions.aquaflow`
    - Default language: `English (United States)`
    - App or game: `App` · Free
 2. **Store Listing:**
@@ -97,8 +98,10 @@ To also build a release APK for direct device sideload testing:
    - **Does your app collect or share any of the required user data types?** → **No** (all hydration, profile, and reminder data is stored locally on the device).
 5. **App Content → Exact Alarm Permission (`SCHEDULE_EXACT_ALARM`):**
    - Declare **Health & Fitness / Reminder & Alarm** core functionality: exact alarms are required so scheduled hydration reminders fire reliably at user-configured times.
-6. **App Content → Advertising ID / Content Rating / Target Audience:**
+6. **App Content → Advertising ID / Content Rating / Target Audience / Health:**
    - No ads (`Contains ads: No`)
-   - Complete the IARC Content Rating questionnaire (expected: **Everyone / PEGI 3**).
+   - Target audience: `13+` (general wellness utility; not directed at children)
+   - Complete the IARC Content Rating questionnaire (expected: **Everyone / PEGI 3**)
+   - Health & Wellness: General wellness & hydration tracking only (disclaimer included in Store Listing, Privacy Policy, and Settings)
 7. **Release → Internal Testing → Production:**
    - Upload `app-release.aab`, paste `fastlane/metadata/android/en-US/changelogs/1.txt` into Release Notes, test on an internal track device, and promote to Production after final approval.

@@ -14,9 +14,9 @@ Dot Phoenix Solutions ("we", "our", "us") built **AquaFlow** as an offline-first
 
 All personal and hydration data you enter in AquaFlow is stored **exclusively on your device** in local storage:
 
-- Hydration profile details (wake time, bedtime, age, sex, optional weight/height, preferred language)
+- Hydration profile details (wake time, bedtime, age, optional weight/height, preferred language)
 - Daily water intake logs and hydration goals
-- Custom reminders, interval alarm schedules, and app preferences
+- Daily hydration schedules, interval alarm settings, wake-up/bedtime alerts, and app preferences
 
 We do **not** operate backend servers for user tracking, do **not** include third-party advertising or analytics SDKs, and do **not** collect, sell, rent, or share your personal data with third parties.
 

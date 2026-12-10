@@ -51,17 +51,22 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
           ) : null}
         </ScrollView>
       ) : (
-        <View
-          style={[
-            styles.flex,
-            {
-              paddingHorizontal: horizontalPadding,
-              paddingVertical: theme.spacing.md,
-            },
-          ]}>
-          <View style={[styles.inner, styles.flex, { maxWidth: maxContentWidth }]}>
-            {children}
+        <View style={styles.flex}>
+          <View
+            style={[
+              styles.contentSlot,
+              {
+                paddingHorizontal: horizontalPadding,
+                paddingTop: theme.spacing.md,
+              },
+            ]}>
+            <View style={[styles.inner, { maxWidth: maxContentWidth }]}>
+              {children}
+            </View>
           </View>
+          {bottomVisual ? (
+            <View style={styles.bottomVisualSlot}>{bottomVisual}</View>
+          ) : null}
         </View>
       )}
     </SafeAreaView>

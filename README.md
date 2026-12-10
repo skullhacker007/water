@@ -4,9 +4,21 @@ An offline-first hydration tracker and daily routine reminder app built with **R
 
 ---
 
+## Build Output Locations
+
+| Target | Exact Path |
+|---|---|
+| Google Play Store App Bundle (`.aab`) | `C:\Users\Chowdary\Desktop\Project\Water\android\app\build\outputs\bundle\release\app-release.aab` |
+| Android Release `.apk` | `C:\Users\Chowdary\Desktop\Project\Water\android\app\build\outputs\apk\release\app-release.apk` |
+| Android Debug `.apk` | `C:\Users\Chowdary\Desktop\Project\Water\android\app\build\outputs\apk\debug\app-debug.apk` |
+| Windows Desktop `.exe` | `C:\Users\Chowdary\Desktop\Project\Water\windows\build\AquaFlow.exe` |
+| Web Production Bundle (`dist/`) | `C:\Users\Chowdary\Desktop\Project\Water\dist\index.html` |
+
+---
+
 ## Key Features
 
-- **Personalized Daily Hydration Setup:** Calculates daily water targets (in ml and glasses) from wake time, bedtime, age, sex, and optional weight (`src/domain/hydration`).
+- **Personalized Daily Hydration Setup:** Calculates daily water targets (in ml and glasses) from wake time, bedtime, age, and weight (`src/domain/hydration`), with a gentle river-flow ambiance (`startWaterFlowSound`).
 - **Today Dashboard & Missed-Schedule Sync:** Animated `ProgressRing`, `GlassCounter`, quick-log & undo controls, plus automatic missed-slot rebalancing (`rebalanceHydrationSchedule`) with a dedicated Dashboard sync card (`src/screens/Dashboard`).
 - **Monthly Water Calendar:** Full month calendar with goal-met / in-progress day indicators and a selected-day result block showing completion percentage, glasses, and intake logs (`src/screens/WaterTracker`, `useMonthlyWaterHistory`).
 - **Cycle Completion Celebration:** Automatic celebratory modal (`CycleCelebrationModal`) with animated particle burst and daily stats when the daily water goal is reached.
@@ -162,7 +174,7 @@ pnpm ios
 
 ## Google Play Store Publishing
 
-All required release configuration, privacy documentation, store listing metadata, and icon assets are included in this repository. See [docs/PLAY_STORE_RELEASE.md](docs/PLAY_STORE_RELEASE.md) for the full step-by-step checklist, including:
+All required release configuration, privacy documentation, store listing metadata, and icon assets for **Dot Phoenix Solutions** (`com.dotphoenixsolutions.aquaflow`, `v1.0.0`) are included in this repository. See [docs/PLAY_STORE_RELEASE.md](docs/PLAY_STORE_RELEASE.md) for the full step-by-step checklist, including:
 
 1. Creating your upload keystore (`keytool`) and `android/keystore.properties` (from `android/keystore.properties.example`).
 2. Building the signed Android App Bundle:
@@ -171,4 +183,4 @@ All required release configuration, privacy documentation, store listing metadat
    ./gradlew clean bundleRelease
    ```
    Output: `android/app/build/outputs/bundle/release/app-release.aab`
-3. Hosting [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and completing Play Console App Content, Data Safety, Exact Alarm declaration, and Store Listing using `fastlane/metadata/android/en-US/` and `assets/play-store-icon-512.png`.
+3. Using the official Privacy Policy (`https://www.dotphoenixsolutions.com/resources/privacy-policy`), Terms & Conditions (`https://www.dotphoenixsolutions.com/resources/terms-and-conditions`), and support email (`info@dotphoenixsolutions.com`) alongside `fastlane/metadata/android/en-US/` and `assets/play-store-icon-512.png`.

@@ -2,6 +2,9 @@ import { NativeModules, Platform, Vibration } from 'react-native';
 
 let webIntervalId: ReturnType<typeof setInterval> | null = null;
 let audioCtx: AudioContext | null = null;
+let flowSource: AudioBufferSourceNode | null = null;
+let flowGain: GainNode | null = null;
+let flowLfo: OscillatorNode | null = null;
 
 function strikeBell(ctx: AudioContext, startTime: number): void {
   // Metallic bell harmonics (fundamental + overtones)
@@ -165,5 +168,108 @@ export function stopSplashWaterSound(): void {
     } catch {
       // Ignore in test environments
     }
+  }
+}
+
+export function startWaterFlowSound(): void {
+  if (Platform.OS === 'web') {
+    try {
+      if (flowSource) {
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return;
+      }
+      const g = globalThis as unknown as {
+        AudioContext?: typeof AudioContext;
+        webkitAudioContext?: typeof AudioContext;
+      };
+      const Ctor = g.AudioContext ?? g.webkitAudioContext;
+      if (!Ctor) {
+        return;
+      }
+      if (!audioCtx) {
+        audioCtx = new Ctor();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+
+      // Smooth 3-second seamless brownian river noise buffer (no sharp transients/beeps)
+      const sampleRate = audioCtx.sampleRate;
+      const length = sampleRate * 3;
+      const buffer = audioCtx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.022 * white) / 1.022;
+        data[i] = lastOut * 2.4;
+      }
+      // Crossfade loop ends to eliminate any seam click
+      const fadeSamples = Math.min(2048, Math.floor(length / 8));
+      for (let i = 0; i < fadeSamples; i++) {
+        const t = i / fadeSamples;
+        data[i] = data[i] * t + data[length - fadeSamples + i] * (1 - t);
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 520;
+      lowpass.Q.value = 0.7;
+
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.frequency.value = 0.14;
+      lfoGain.gain.value = 120;
+      lfo.connect(lfoGain);
+      lfoGain.connect(lowpass.frequency);
+
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.026, now + 1.1);
+
+      src.connect(lowpass);
+      lowpass.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      src.start();
+      lfo.start();
+      flowSource = src;
+      flowGain = gain;
+      flowLfo = lfo;
+    } catch {
+      // Ignore audio errors when autoplay is blocked
+    }
+  }
+}
+
+export function stopWaterFlowSound(): void {
+  if (Platform.OS === 'web') {
+    try {
+      flowSource?.stop();
+      flowSource?.disconnect();
+    } catch {
+      // Ignore stop errors
+    }
+    try {
+      flowLfo?.stop();
+      flowLfo?.disconnect();
+    } catch {
+      // Ignore stop errors
+    }
+    try {
+      flowGain?.disconnect();
+    } catch {
+      // Ignore disconnect errors
+    }
+    flowSource = null;
+    flowLfo = null;
+    flowGain = null;
   }
 }

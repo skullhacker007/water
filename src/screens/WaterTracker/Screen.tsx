@@ -53,7 +53,8 @@ export const WaterTrackerScreen: React.FC = () => {
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDay, setSelectedDay] = useState(todayKey);
 
-  const { dailyGoalMl, glassSizeMl } = useDailyTotal();
+  const { dailyGoalMl, glassSizeMl, todayTotalMl, todayEntries } =
+    useDailyTotal();
   const { entriesByDay, totalsByDay } = useMonthlyWaterHistory(
     viewYear,
     viewMonth,
@@ -99,8 +100,13 @@ export const WaterTrackerScreen: React.FC = () => {
     setSelectedDay(todayKey);
   };
 
-  const selectedEntries = entriesByDay[selectedDay] ?? [];
-  const selectedTotalMl = totalsByDay[selectedDay] ?? 0;
+  const isTodaySelected = selectedDay === todayKey;
+  const selectedEntries = isTodaySelected
+    ? todayEntries
+    : entriesByDay[selectedDay] ?? [];
+  const selectedTotalMl = isTodaySelected
+    ? todayTotalMl
+    : totalsByDay[selectedDay] ?? 0;
   const progress = computeProgress(selectedTotalMl, dailyGoalMl);
   const percent = Math.round(progress * 100);
   const consumedGlasses = computeGlassesConsumed(selectedTotalMl, glassSizeMl);
@@ -215,7 +221,10 @@ export const WaterTrackerScreen: React.FC = () => {
                 return <View key={`empty-${idx}`} style={styles.dayCell} />;
               }
 
-              const dayTotal = totalsByDay[cell.key] ?? 0;
+              const dayTotal =
+                cell.key === todayKey
+                  ? todayTotalMl
+                  : totalsByDay[cell.key] ?? 0;
               const isSelected = cell.key === selectedDay;
               const isToday = cell.key === todayKey;
               const isGoalMet = dayTotal >= dailyGoalMl && dailyGoalMl > 0;
