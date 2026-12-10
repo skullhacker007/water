@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -20,10 +20,19 @@ export const TextField: React.FC<TextFieldProps> = ({
   errorText,
   helperText,
   accessibilityLabel,
+  onFocus,
+  onBlur,
   ...inputProps
 }) => {
   const theme = useTheme();
+  const [focused, setFocused] = useState(false);
   const hasError = Boolean(errorText);
+
+  const borderColor = hasError
+    ? theme.colors.danger
+    : focused
+    ? theme.colors.borderFocus
+    : theme.colors.border;
 
   return (
     <View style={{ marginBottom: theme.spacing.md }}>
@@ -31,7 +40,7 @@ export const TextField: React.FC<TextFieldProps> = ({
         style={{
           color: theme.colors.textPrimary,
           fontSize: theme.typography.size.sm,
-          fontWeight: theme.typography.weight.medium,
+          fontWeight: theme.typography.weight.semibold,
           marginBottom: theme.spacing.xs,
         }}>
         {label}
@@ -39,15 +48,26 @@ export const TextField: React.FC<TextFieldProps> = ({
       <TextInput
         accessibilityLabel={accessibilityLabel ?? label}
         placeholderTextColor={theme.colors.textSecondary}
+        onFocus={e => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={e => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         style={[
           styles.input,
           {
             color: theme.colors.textPrimary,
-            backgroundColor: theme.colors.surface,
-            borderColor: hasError ? theme.colors.danger : theme.colors.border,
+            backgroundColor: focused
+              ? theme.colors.surface
+              : theme.colors.surfaceMuted,
+            borderColor,
+            borderWidth: focused ? 1.5 : 1,
             borderRadius: theme.radius.md,
             paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.sm,
+            paddingVertical: 12,
             fontSize: theme.typography.size.md,
           },
         ]}
@@ -60,6 +80,7 @@ export const TextField: React.FC<TextFieldProps> = ({
             color: theme.colors.danger,
             fontSize: theme.typography.size.xs,
             marginTop: theme.spacing.xs,
+            fontWeight: theme.typography.weight.medium,
           }}>
           {errorText}
         </Text>
@@ -79,7 +100,6 @@ export const TextField: React.FC<TextFieldProps> = ({
 
 const styles = StyleSheet.create({
   input: {
-    borderWidth: 1,
-    minHeight: 44,
+    minHeight: 48,
   },
 });

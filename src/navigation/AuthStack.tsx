@@ -5,10 +5,12 @@ import { ROUTES } from './routes';
 
 const Stack = createNativeStackNavigator();
 
-export const AuthStack: React.FC<{ onDone?: () => void }> = ({ onDone }) => (
+export const AuthStack: React.FC<{
+  onDone?: () => void;
+}> = ({ onDone }) => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name={ROUTES.SIGN_IN}>
-      {() => <SignInScreen onSkip={onDone} />}
+      {() => <SignInScreen onSkip={onDone} onSuccess={onDone} />}
     </Stack.Screen>
   </Stack.Navigator>
 );

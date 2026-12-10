@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@ui/theme';
 
 export interface ProgressRingProps {
@@ -8,24 +8,54 @@ export interface ProgressRingProps {
   size?: number;
   strokeWidth?: number;
   centerLabel?: string;
+  subLabel?: string;
 }
 
 /**
- * Pure View-based progress ring using rotated half-circle masks.
+ * Smoothly animated View-based progress ring using rotated half-circle masks.
  */
 export const ProgressRing: React.FC<ProgressRingProps> = ({
   progress,
-  size = 140,
-  strokeWidth = 12,
+  size = 164,
+  strokeWidth = 14,
   centerLabel,
+  subLabel = 'of daily goal',
 }) => {
   const theme = useTheme();
-  const clamped = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
+  const clamped = Math.min(
+    1,
+    Math.max(0, Number.isFinite(progress) ? progress : 0),
+  );
   const percent = Math.round(clamped * 100);
   const halfSize = size / 2;
 
-  const firstHalfDeg = clamped <= 0.5 ? clamped * 360 : 180;
-  const secondHalfDeg = clamped > 0.5 ? (clamped - 0.5) * 360 : 0;
+  const animProgress = useRef(new Animated.Value(clamped)).current;
+
+  useEffect(() => {
+    Animated.timing(animProgress, {
+      toValue: clamped,
+      duration: 550,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [animProgress, clamped]);
+
+  const firstHalfRotate = animProgress.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ['0deg', '180deg', '180deg'],
+  });
+
+  const secondHalfRotate = animProgress.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ['0deg', '0deg', '180deg'],
+  });
+
+  const secondHalfOpacity = animProgress.interpolate({
+    inputRange: [0, 0.499, 0.5, 1],
+    outputRange: [0, 0, 1, 1],
+  });
+
+  const innerSize = size - strokeWidth * 2;
 
   return (
     <View
@@ -37,7 +67,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           width: size,
           height: size,
           borderRadius: halfSize,
-          backgroundColor: theme.colors.surfaceMuted,
+          backgroundColor: theme.colors.primarySoft,
         },
       ]}>
       {/* Right half */}
@@ -46,7 +76,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           styles.halfContainer,
           { width: halfSize, height: size, left: halfSize },
         ]}>
-        <View
+        <Animated.View
           style={[
             styles.halfCircle,
             {
@@ -56,55 +86,63 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
               borderWidth: strokeWidth,
               borderColor: theme.colors.primary,
               left: -halfSize,
-              transform: [{ rotate: `${firstHalfDeg}deg` }],
+              transform: [{ rotate: firstHalfRotate }],
             },
           ]}
         />
       </View>
 
       {/* Left half */}
-      {clamped > 0.5 ? (
-        <View
+      <Animated.View
+        style={[
+          styles.halfContainer,
+          styles.leftZero,
+          { width: halfSize, height: size, opacity: secondHalfOpacity },
+        ]}>
+        <Animated.View
           style={[
-            styles.halfContainer,
+            styles.halfCircle,
             styles.leftZero,
-            { width: halfSize, height: size },
-          ]}>
-          <View
-            style={[
-              styles.halfCircle,
-              styles.leftZero,
-              {
-                width: size,
-                height: size,
-                borderRadius: halfSize,
-                borderWidth: strokeWidth,
-                borderColor: theme.colors.primary,
-                transform: [{ rotate: `${secondHalfDeg}deg` }],
-              },
-            ]}
-          />
-        </View>
-      ) : null}
+            {
+              width: size,
+              height: size,
+              borderRadius: halfSize,
+              borderWidth: strokeWidth,
+              borderColor: theme.colors.primary,
+              transform: [{ rotate: secondHalfRotate }],
+            },
+          ]}
+        />
+      </Animated.View>
 
       {/* Inner cutout */}
       <View
         style={[
           styles.inner,
           {
-            width: size - strokeWidth * 2,
-            height: size - strokeWidth * 2,
-            borderRadius: (size - strokeWidth * 2) / 2,
+            width: innerSize,
+            height: innerSize,
+            borderRadius: innerSize / 2,
             backgroundColor: theme.colors.surface,
           },
         ]}>
         <Text
           style={{
             color: theme.colors.textPrimary,
-            fontSize: theme.typography.size.xl,
+            fontSize: Math.round(size * 0.2),
             fontWeight: theme.typography.weight.bold,
+            letterSpacing: -0.5,
           }}>
           {centerLabel ?? `${percent}%`}
+        </Text>
+        <Text
+          style={{
+            color: theme.colors.primary,
+            fontSize: theme.typography.size.xs,
+            fontWeight: theme.typography.weight.semibold,
+            marginTop: 2,
+          }}>
+          {subLabel}
         </Text>
       </View>
     </View>

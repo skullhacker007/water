@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Switch as RNSwitch, Text, View } from 'react-native';
-import { Badge } from '@components/common';
+import { Badge, Icon } from '@components/common';
 import { useTheme } from '@ui/theme';
 
 export interface ReminderRowProps {
@@ -29,13 +29,29 @@ export const ReminderRow: React.FC<ReminderRowProps> = ({
           borderBottomColor: theme.colors.border,
         },
       ]}>
+      <View
+        style={[
+          styles.iconBox,
+          {
+            backgroundColor: enabled
+              ? theme.colors.primarySoft
+              : theme.colors.surfaceMuted,
+          },
+        ]}>
+        <Icon
+          name="bell"
+          size={18}
+          color={enabled ? theme.colors.primary : theme.colors.textSecondary}
+          focused={enabled}
+        />
+      </View>
       <View style={styles.info}>
         <View style={[styles.topLine, { gap: theme.spacing.sm }]}>
           <Text
             style={{
               color: theme.colors.textPrimary,
               fontSize: theme.typography.size.md,
-              fontWeight: theme.typography.weight.semibold,
+              fontWeight: theme.typography.weight.bold,
             }}>
             {timeLabel}
           </Text>
@@ -45,7 +61,7 @@ export const ReminderRow: React.FC<ReminderRowProps> = ({
           style={{
             color: theme.colors.textSecondary,
             fontSize: theme.typography.size.sm,
-            marginTop: theme.spacing.xxs,
+            marginTop: 2,
           }}>
           {title}
         </Text>
@@ -70,6 +86,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   info: {
     flex: 1,

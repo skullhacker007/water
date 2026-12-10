@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@ui/theme';
 import { Button } from './Button';
+import { Icon } from './Icon';
 
 export interface EmptyStateProps {
   title: string;
@@ -25,16 +26,28 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         {
           padding: theme.spacing.xl,
           backgroundColor: theme.colors.surfaceMuted,
-          borderRadius: theme.radius.lg,
+          borderRadius: theme.radius.xl,
+          borderWidth: 1,
+          borderColor: theme.colors.primarySoft,
         },
       ]}>
+      <View
+        style={[
+          styles.iconCircle,
+          {
+            backgroundColor: theme.colors.primarySoft,
+            marginBottom: theme.spacing.md,
+          },
+        ]}>
+        <Icon name="water" size={24} color={theme.colors.primary} focused />
+      </View>
       <Text
         style={[
           styles.centered,
           {
             color: theme.colors.textPrimary,
             fontSize: theme.typography.size.md,
-            fontWeight: theme.typography.weight.semibold,
+            fontWeight: theme.typography.weight.bold,
           },
         ]}>
         {title}
@@ -46,6 +59,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             {
               color: theme.colors.textSecondary,
               fontSize: theme.typography.size.sm,
+              lineHeight: 20,
               marginTop: theme.spacing.xs,
             },
           ]}>
@@ -65,6 +79,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
 const styles = StyleSheet.create({
   container: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },

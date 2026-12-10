@@ -18,9 +18,10 @@ export interface AppState {
   hasCompletedOnboarding: boolean;
   // Reminders view state
   reminders: Reminder[];
-  // Optional auth session state
+  // Auth session state
   authUser: IdentityUser | null;
   authLoading: boolean;
+  authPromptDismissed: boolean;
   // UI feedback state
   isLoading: boolean;
   error: string | null;
@@ -34,6 +35,7 @@ export interface AppState {
   setReminders: (reminders: Reminder[]) => void;
   setAuthUser: (user: IdentityUser | null) => void;
   setAuthLoading: (loading: boolean) => void;
+  setAuthPromptDismissed: (dismissed: boolean) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   showToast: (message: string, variant?: ToastMessage['variant']) => void;
@@ -63,6 +65,7 @@ export const useAppStore = create<AppState>(set => ({
   reminders: [],
   authUser: null,
   authLoading: false,
+  authPromptDismissed: false,
   isLoading: false,
   error: null,
   toast: null,
@@ -76,6 +79,7 @@ export const useAppStore = create<AppState>(set => ({
   setReminders: reminders => set({ reminders }),
   setAuthUser: authUser => set({ authUser }),
   setAuthLoading: authLoading => set({ authLoading }),
+  setAuthPromptDismissed: authPromptDismissed => set({ authPromptDismissed }),
   setLoading: isLoading => set({ isLoading }),
   setError: error => set({ error }),
   showToast: (message, variant = 'info') =>
@@ -90,6 +94,7 @@ export const useAppStore = create<AppState>(set => ({
       hasCompletedOnboarding: false,
       reminders: [],
       authUser: null,
+      authPromptDismissed: false,
       error: null,
       toast: null,
     }),

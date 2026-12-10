@@ -8,6 +8,7 @@ export interface AuthContextValue {
   isSignedIn: boolean;
   isLoading: boolean;
   signIn: () => Promise<IdentityUser | null>;
+  signInWithEmail: (email: string, name?: string) => Promise<IdentityUser>;
   signOut: () => Promise<void>;
 }
 
@@ -21,6 +22,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const isLoading = useAppStore(s => s.authLoading);
   const setAuthUser = useAppStore(s => s.setAuthUser);
   const setAuthLoading = useAppStore(s => s.setAuthLoading);
+  const setAuthPromptDismissed = useAppStore(s => s.setAuthPromptDismissed);
   const showToast = useAppStore(s => s.showToast);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     identityPort
       .current()
       .then(current => {
-        if (mounted) {
+        if (mounted && current) {
           setAuthUser(current);
         }
       })
@@ -45,6 +47,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const signedInUser = await identityPort.signIn();
       setAuthUser(signedInUser);
+      if (signedInUser) {
+        setAuthPromptDismissed(true);
+      }
       return signedInUser;
     } catch (err) {
       const message =
@@ -54,17 +59,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setAuthLoading(false);
     }
-  }, [identityPort, setAuthLoading, setAuthUser, showToast]);
+  }, [identityPort, setAuthLoading, setAuthPromptDismissed, setAuthUser, showToast]);
+
+  const signInWithEmail = useCallback(
+    async (email: string, name?: string): Promise<IdentityUser> => {
+      setAuthLoading(true);
+      try {
+        const trimmed = email.trim();
+        const derivedName =
+          name?.trim() || trimmed.split('@')[0] || 'Water User';
+        const localUser: IdentityUser = {
+          userId: `local:${trimmed.toLowerCase()}`,
+          displayName: derivedName,
+        };
+        setAuthUser(localUser);
+        setAuthPromptDismissed(true);
+        return localUser;
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [setAuthLoading, setAuthPromptDismissed, setAuthUser],
+  );
 
   const signOut = useCallback(async () => {
     setAuthLoading(true);
     try {
       await identityPort.signOut();
       setAuthUser(null);
+      setAuthPromptDismissed(false);
     } finally {
       setAuthLoading(false);
     }
-  }, [identityPort, setAuthLoading, setAuthUser]);
+  }, [identityPort, setAuthLoading, setAuthPromptDismissed, setAuthUser]);
 
   return (
     <AuthContext.Provider
@@ -73,6 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isSignedIn: user !== null,
         isLoading,
         signIn,
+        signInWithEmail,
         signOut,
       }}>
       {children}

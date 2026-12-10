@@ -20,9 +20,8 @@ export const Header: React.FC<HeaderProps> = ({
       style={[
         styles.row,
         {
-          paddingBottom: theme.spacing.md,
-          marginBottom: theme.spacing.md,
-          borderBottomColor: theme.colors.border,
+          paddingBottom: theme.spacing.sm,
+          marginBottom: theme.spacing.lg,
         },
       ]}>
       <View style={styles.titleCol}>
@@ -30,8 +29,9 @@ export const Header: React.FC<HeaderProps> = ({
           accessibilityRole="header"
           style={{
             color: theme.colors.textPrimary,
-            fontSize: theme.typography.size.xl,
+            fontSize: 28,
             fontWeight: theme.typography.weight.bold,
+            letterSpacing: -0.5,
           }}>
           {title}
         </Text>
@@ -40,7 +40,8 @@ export const Header: React.FC<HeaderProps> = ({
             style={{
               color: theme.colors.textSecondary,
               fontSize: theme.typography.size.sm,
-              marginTop: theme.spacing.xxs,
+              marginTop: 4,
+              fontWeight: theme.typography.weight.medium,
             }}>
             {subtitle}
           </Text>
@@ -56,7 +57,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottomWidth: 1,
   },
   titleCol: {
     flex: 1,

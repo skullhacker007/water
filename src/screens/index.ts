@@ -1,3 +1,4 @@
+export * from './Splash';
 export * from './Onboarding';
 export * from './Dashboard';
 export * from './WaterTracker';

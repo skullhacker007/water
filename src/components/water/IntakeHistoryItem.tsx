@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@components/common';
 import { useTheme } from '@ui/theme';
 
 export interface IntakeHistoryItemProps {
@@ -20,22 +21,32 @@ export const IntakeHistoryItem: React.FC<IntakeHistoryItemProps> = ({
       style={[
         styles.row,
         {
-          paddingVertical: theme.spacing.sm,
+          paddingVertical: theme.spacing.sm + 2,
           borderBottomColor: theme.colors.border,
         },
       ]}>
-      <Text
-        style={{
-          color: theme.colors.textPrimary,
-          fontSize: theme.typography.size.md,
-          fontWeight: theme.typography.weight.medium,
-        }}>
-        +{amountMl} ml
-      </Text>
+      <View style={styles.left}>
+        <View
+          style={[
+            styles.badge,
+            { backgroundColor: theme.colors.primarySoft },
+          ]}>
+          <Icon name="water" size={16} color={theme.colors.primary} focused />
+        </View>
+        <Text
+          style={{
+            color: theme.colors.textPrimary,
+            fontSize: theme.typography.size.md,
+            fontWeight: theme.typography.weight.semibold,
+          }}>
+          +{amountMl} ml
+        </Text>
+      </View>
       <Text
         style={{
           color: theme.colors.textSecondary,
           fontSize: theme.typography.size.sm,
+          fontWeight: theme.typography.weight.medium,
         }}>
         {timeLabel}
       </Text>
@@ -49,5 +60,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
+  },
+  left: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  badge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

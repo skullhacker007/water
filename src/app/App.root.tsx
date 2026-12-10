@@ -1,27 +1,42 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StatusBar, useColorScheme } from 'react-native';
+import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '@auth';
-import { ErrorView, LoadingState, ScreenContainer } from '@components';
+import { ErrorView, ScreenContainer } from '@components';
 import { RootNavigator } from '@navigation';
+import { SplashScreen } from '@screens/Splash';
 import { useAppStore } from '@store';
 import { ThemeProvider } from '@ui/theme';
 import { ContainerProvider, createContainer, type AppContainer } from './container';
 
 export interface AppRootProps {
   container?: AppContainer;
+  splashDurationMs?: number;
 }
 
-export const AppRoot: React.FC<AppRootProps> = ({ container: injected }) => {
-  const isDarkMode = useColorScheme() === 'dark';
+export const AppRoot: React.FC<AppRootProps> = ({
+  container: injected,
+  splashDurationMs = 1400,
+}) => {
   const container = useMemo(() => injected ?? createContainer(), [injected]);
   const [ready, setReady] = useState(false);
+  const [splashDone, setSplashDone] = useState(splashDurationMs <= 0);
   const [initError, setInitError] = useState<string | null>(null);
   const setHasCompletedOnboarding = useAppStore(
     s => s.setHasCompletedOnboarding,
   );
   const setProfile = useAppStore(s => s.setProfile);
   const setSettings = useAppStore(s => s.setSettings);
+
+  useEffect(() => {
+    if (splashDurationMs <= 0) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setSplashDone(true);
+    }, splashDurationMs);
+    return () => clearTimeout(timer);
+  }, [splashDurationMs]);
 
   useEffect(() => {
     let mounted = true;
@@ -56,20 +71,15 @@ export const AppRoot: React.FC<AppRootProps> = ({ container: injected }) => {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+        <StatusBar barStyle="dark-content" />
         <ContainerProvider container={container}>
           <AuthProvider>
             {initError ? (
               <ScreenContainer scrollable={false}>
-                <ErrorView
-                  title="Startup Error"
-                  message={initError}
-                />
+                <ErrorView title="Startup Error" message={initError} />
               </ScreenContainer>
-            ) : !ready ? (
-              <ScreenContainer scrollable={false}>
-                <LoadingState label="Preparing local storage..." />
-              </ScreenContainer>
+            ) : !ready || !splashDone ? (
+              <SplashScreen />
             ) : (
               <RootNavigator />
             )}
